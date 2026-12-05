@@ -26,8 +26,9 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
 - Price decimals adapt to the price level, from large prices down to micro-cap.
 - Chart lines show position entries, liquidation prices and the bank's liquidation price.
 
-### Deterministic market
-- The price path is generated from a seed, a start time and the list of admin events. Reloading the page reproduces the same history, and time spent offline is filled in when you return.
+### Shared, deterministic market
+- The price path is generated from a fixed seed, a fixed start time (2026-08-07 00:00 UTC) and the list of admin events. Everyone who opens the page sees the same prices at the same moment, reloading reproduces the same history, and time spent offline is filled in when you return.
+- Admin events (pumps, dumps, spikes, volatility changes) are saved only in your own browser, so using them moves your market away from everyone else's. **恢复公共行情** in admin mode clears them and returns you to the shared market.
 - The price moves in 10-second steps with one-second ticks.
 
 ### Trading (player mode)
@@ -56,6 +57,7 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
   - House income: fees, bank interest, leverage interest, confiscated margin and bad-debt losses.
   - A table of every liquidation line, with one-click "spike to this line" and "spike to nearest" buttons.
 - Account reset.
+- **恢复公共行情:** clear your admin events and go back to the shared market.
 
 ## Storage
 
@@ -63,5 +65,6 @@ All state is kept in the browser's `localStorage` under the key `birdk-v2`. This
 
 ## Limitations
 
-- Single player only. Each browser/origin has its own market and account.
+- No server. Everyone sees the same base market, but each browser has its own account, and admin events stay local.
+- Admin mode is open to anyone who opens the page.
 - Not financial software. Prices are synthetic and controlled by you.

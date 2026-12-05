@@ -347,7 +347,7 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
       <div class="card">
         <h2>行情与用户</h2>
         <p class="sm">用新的随机种子重新生成全部历史K线，并清空控盘记录。价格会跳到新的位置，用户的挂单按新价格撮合。</p>
-        <button id="regen" class="btn">重新生成K线</button>
+        <button id="regen" class="btn" title="清除你的拉盘、砸盘、插针，回到大家共用的那条行情">恢复公共行情</button>
         <dl class="asset" id="adminView"></dl>
         <button id="resetAcct" class="btn">重置用户账户</button>
         <p id="rMsg" class="sm" aria-live="polite">重置会把用户账户恢复成 100,000 USDT，清空持仓、鸟银欠款和全部订单，开始新的一局。</p>
@@ -384,6 +384,8 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
 const $=id=>document.getElementById(id);
 const cv=$('cv'),fig=$('fig'),ctx=cv.getContext('2d');
 const MIN=60000,N=120*1440;
+// the shared market: every visitor replays the same path from this seed and start time (2026-08-07 00:00 UTC)
+const SEED=20261205,G0=Date.UTC(2026,7,7);
 const TF=[['分时',1,'line'],['1分',1],['5分',5],['15分',15],['1时',60],['4时',240],['日',1440]];
 const TZS=[['UTC','UTC'],['新加坡','Asia/Singapore'],['纽约','America/New_York'],['洛杉矶','America/Los_Angeles'],['东京','Asia/Tokyo'],['柏林','Europe/Berlin']];
 const MAINS=['MA','BB'],SUBS=[['MACD','MACD'],['STOCH','Stoch'],['RSI','RSI'],['','关闭']];
@@ -414,7 +416,7 @@ function ft(t){const daily=TF[tfi][1]>=1440,d=new Date(daily?t:t+tzOff(t)*MIN),d
 
 const saved=(()=>{try{return JSON.parse(localStorage.getItem('birdk-v2')||'{}')}catch(e){return{}}})();
 let gs=null,st,T,O,H,L,C,V,A,MA=[[],[],[]];
-let tzi=TZS[saved.tzi]?saved.tzi:0,tfi=TF[saved.tfi]?saved.tfi:3,hollow=true,showMA=[true,true,true],seed=Number.isInteger(saved.seed)?saved.seed:20261205;
+let tzi=TZS[saved.tzi]?saved.tzi:0,tfi=TF[saved.tfi]?saved.tfi:3,hollow=true,showMA=[true,true,true],seed=SEED;
 let mainI=MAINS.includes(saved.mainI)?saved.mainI:'MA',subI=SUBS.some(s=>s[0]===saved.subI)?saved.subI:'MACD';
 let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let vw=8,off=0,hover=null,hy=null,W=0,Hh=0,AX=70,AX0=70,plotR=0,dirty=true,K={},drag=null;
@@ -422,8 +424,10 @@ let vw=8,off=0,hover=null,hy=null,W=0,Hh=0,AX=70,AX0=70,plotR=0,dirty=true,K={},
    so closing the page and coming back continues the same market, with the time away filled in */
 const EVT=['vol','jmp','tgt','tgtx','spk'];
 const okEv=e=>e&&Number.isInteger(e.j)&&e.j>=0&&EVT.includes(e.t)&&['v','f','s','p','n','k'].every(x=>e[x]===undefined||Number.isFinite(e[x]));
-let G=Number.isFinite(saved.g0)?saved.g0:null,ev=Array.isArray(saved.ev)?saved.ev.filter(okEv):[],evAt=new Map();
-let ck=saved.ck&&Number.isInteger(saved.ck.j)&&Number.isFinite(saved.ck.s)&&saved.ck.st&&Number.isFinite(saved.ck.st.lp)?saved.ck:null;
+// everyone shares one market: same seed, same start time. A save from another start (older versions) drops its events and checkpoint
+const same=saved.g0===G0&&saved.seed===SEED;
+let G=G0,ev=same&&Array.isArray(saved.ev)?saved.ev.filter(okEv):[],evAt=new Map();
+let ck=same&&saved.ck&&Number.isInteger(saved.ck.j)&&Number.isFinite(saved.ck.s)&&saved.ck.st&&Number.isFinite(saved.ck.st.lp)?saved.ck:null;
 let dm=Number.isFinite(saved.dm)&&saved.dm>=0.1&&saved.dm<=100?saved.dm:1;
 const save=()=>{try{localStorage.setItem('birdk-v2',JSON.stringify({tfi,mainI,subI,tzi,seed,mode,depth,coin,acct,orders,oid,g0:G,ev,ck,dm,pos,cfg,mkt,house}))}catch(e){}};
 
@@ -745,7 +749,7 @@ function draw(){
 function resize(){const r=fig.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;Hh=r.height;cv.width=Math.round(W*d);cv.height=Math.round(Hh*d);AX0=AX=W<520?64:72;plotR=W-AX;draw()}
 const press=(id,i)=>[...$(id).children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
 function setTf(i){tfi=i;aggregate();hover=null;setOff(0);press('tfs',i);readout();table();save()}
-function regen(){seed=(Math.random()*2**31)|0;G=null;generate();setTf(tfi);stats();buildBook();renderBook();
+function regen(){seed=SEED;G=G0;ev=[];ck=null;generate();setTf(tfi);stats();buildBook();renderBook();
   if(otype==='limit')$('fPrice').value=fp(C[C.length-1]);$('tgtP').value='';note('fMsg','');updateForm();renderTrade();syncCtl();save()}
 
 $('tfs').innerHTML=TF.map((t,i)=>`<button aria-pressed="${i===tfi}">${t[0]}</button>`).join('');
