@@ -1,0 +1,67 @@
+# Bird币 (BIRD/USDT) — Simulated Exchange
+
+A single-file, single-player crypto exchange simulator for a fictional coin, **Bird币 (BIRD)**. You trade as a player and also run the market as the house (庄家). It is just for fun. No real money, no server and no network calls are involved.
+
+The UI is in Chinese and follows Binance / TradingView conventions.
+
+## Running it
+
+Open `index.html` in a browser. There is nothing to build or install.
+
+To keep your game between sessions, serve the file from a fixed origin, because state is stored in `localStorage` per origin. For example:
+
+```
+python -m http.server 8766 --directory bird-coin-kline
+```
+
+Then open `http://localhost:8766`. You can also host it on any static host, such as GitHub Pages, Cloudflare Pages or Netlify, to play on a phone.
+
+## Features
+
+### Chart
+- Candlestick chart (1m, 5m, 15m, 1h, 4h, 1D) and a 分时 line view. The line is green or red compared with the price 24 hours ago.
+- TradingView-style indicators: MA or Bollinger Bands on the main chart, a volume pane, and MACD, Stochastic or RSI in the sub-pane.
+- Candles are aligned to UTC, with a timezone picker. The chart follows the real clock.
+- **Shift + wheel** zooms. A horizontal swipe pans. A plain wheel scrolls the page.
+- Price decimals adapt to the price level, from large prices down to micro-cap.
+- Chart lines show position entries, liquidation prices and the bank's liquidation price.
+
+### Deterministic market
+- The price path is generated from a seed, a start time and the list of admin events. Reloading the page reproduces the same history, and time spent offline is filled in when you return.
+- The price moves in 10-second steps with one-second ticks.
+
+### Trading (player mode)
+- **Spot:** limit and market orders against a live order book (5/20/50 levels).
+- **Isolated-margin leverage (逐仓):** market long and short. The player picks the leverage, and the margin, maintenance rate and liquidation price follow from it:
+  - maintenance margin rate = q / leverage
+  - warning at 80% margin ratio, liquidation at 100%
+  - add margin or close manually at any time
+- Default trading fee is 0.1%.
+
+### Bank of Bird (鸟银)
+- Every player starts with a fixed 100,000 USDT and a 1,000,000 USDT credit line at 0.3% per day.
+- Interest accrues in real time, including while offline.
+- **爆仓 (blow-up):** when net worth reaches 0, all orders are cancelled, all holdings are sold and the bank is repaid. Any shortfall becomes bad debt that keeps accruing interest.
+- **翻本 (comeback) mode:** if credit remains, you can borrow again. In this mode you blow up when assets fall below 1% of the loan.
+- **Game over:** blowing up with no credit left. Restart resets the account to 100,000 USDT.
+
+### House controls (admin mode)
+- **Volatility:** presets (calm 0.5× / normal 1× / meme 3× / mad dog 10×) and a 0.2–20× slider.
+- **Jumps:** frequency and size.
+- **Pump/dump (拉盘/砸盘):** move to a target price over N minutes.
+- **Spike (插针):** wicks up or down by a chosen percentage.
+- **Order book depth:** 0.1–100×.
+- **Leverage settings:** max leverage (default 3×, up to 500×), q (default 50%), fee and borrow APR. Before saving a change to q, the panel previews which positions it would liquidate.
+- **庄家视图 (house view):**
+  - House income: fees, bank interest, leverage interest, confiscated margin and bad-debt losses.
+  - A table of every liquidation line, with one-click "spike to this line" and "spike to nearest" buttons.
+- Account reset.
+
+## Storage
+
+All state is kept in the browser's `localStorage` under the key `birdk-v2`. This includes settings, the account, orders, positions, the market event list and house income. Clearing site data starts a fresh market.
+
+## Limitations
+
+- Single player only. Each browser/origin has its own market and account.
+- Not financial software. Prices are synthetic and controlled by you.
