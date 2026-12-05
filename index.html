@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird币 K线</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday toy finished like a work tool: calm, exact, a real exchange screen
+   IDEA the BIRD/USDT pair page of a crypto exchange, ticking live
+   PICTURE the candlestick chart with MA/BB overlay, volume and a MACD/Stoch/RSI pane, TradingView maths, filling the first screen
+   COLOUR pure white or night ground, green up, red down, three quiet indicator inks, bird-blue coin
+   TYPE Inter with tabular figures, system Chinese sans for labels
+   LAYOUT quote header across the top, toolbar, indicator row, full-width chart; on phones the header stacks and the chart stays in the first screen */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);
+--panel:light-dark(#f2f4f7,#181c23);
+--ink:light-dark(#12161d,#e7eaee);
+--mute:light-dark(#5b6470,#8f97a3);
+--line:light-dark(#e3e6ea,#252a33);
+--grid:light-dark(#eff1f4,#1a1e26);
+--axis:light-dark(#c3c9d1,#3a414c);
+--up:light-dark(#0a9a5c,#25c27c);
+--down:light-dark(#d93844,#f0545e);
+--on:light-dark(#ffffff,#0b0e12);
+--ma5:light-dark(#f2a600,#d28e05);
+--ma10:light-dark(#257de0,#338ced);
+--ma30:light-dark(#ee7fac,#e24d8b);
+--coin:light-dark(#1f5fd1,#3b7cf0);
+--cross:light-dark(#7a828e,#7e8794);
+--tag:light-dark(#2b313b,#dfe3e8);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:14px 40px;padding-block:22px 16px}
+.pair{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;flex:none}
+h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.sub{margin:5px 0 0;color:var(--mute);font-size:14px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.pill{font-size:13px;padding:0 8px;border-radius:999px;background:var(--panel)}
+.quote{display:grid;gap:2px}
+.last{font-size:clamp(32px,4.6vw,44px);font-weight:700;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.chg{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chg em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}
+.u{color:var(--up)}
+.d{color:var(--down)}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:2px 28px;margin:0 0 0 auto}
+.stats dt{font-size:13px;color:var(--mute)}
+.stats dd{margin:0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-block:10px;border-top:1px solid var(--line)}
+.ind{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:6px}
+.grp{display:flex;align-items:center;gap:8px}
+.lab{font-size:13px;color:var(--mute);white-space:nowrap}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.seg{display:inline-flex;background:var(--panel);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;min-height:36px;min-width:40px;padding:0 11px;border-radius:7px;font-size:14px;color:var(--mute);font-weight:500;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0/.14)}
+.btn{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--panel)}
+.btn:active,.seg button:active{transform:translateY(1px)}
+#latest{color:var(--coin);border-color:currentColor}
+.sel{font-size:16px;padding:0 10px;min-height:40px;cursor:pointer;color:var(--ink)}
+:focus-visible{outline:2px solid var(--coin);outline-offset:2px}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:42px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chk input{width:18px;height:18px;accent-color:var(--up);margin:0}
+.info{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px;padding-block:4px 8px;font-size:13px}
+.read{display:flex;flex-wrap:wrap;gap:2px 14px;font-variant-numeric:tabular-nums}
+.read span{white-space:nowrap}
+.read i{font-style:normal;color:var(--mute);margin-right:4px}
+.read b{font-weight:600}
+.mas{display:flex;gap:2px;flex-wrap:wrap;align-items:center}
+.ma{border:0;background:none;padding:2px 6px;border-radius:6px;font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px;min-height:30px;white-space:nowrap}
+button.ma:hover{background:var(--panel)}
+.ma .k{width:14px;height:2px;border-radius:1px}
+.ma b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ma[aria-pressed=false]{opacity:.45}
+.ma[aria-pressed=false] b{text-decoration:line-through}
+.fig{position:relative;height:clamp(400px,70vh,760px);border-block:1px solid var(--line)}
+.whint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:10px;background:rgb(0 0 0/.72);color:#fff;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap;z-index:2}
+.whint.on{opacity:1}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair;outline-offset:-2px}
+.fig>canvas.grab{cursor:grabbing}
+.hint,.note{font-size:13px;color:var(--mute);margin:10px 0}
+details{margin:14px 0;border:1px solid var(--line);border-radius:10px}
+summary{cursor:pointer;padding:12px 14px;font-size:15px;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 14px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}
+th{font-weight:500;color:var(--mute);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+.note{padding-bottom:24px}
+[hidden]{display:none!important}
+h2{font-size:17px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
+.trade{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;margin-top:18px}
+.pane{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;align-content:start}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start}
+.card-form{display:grid;gap:10px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.seg.sm button{min-height:32px;min-width:36px;padding:0 9px;font-size:13px}
+.bh,.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.bh{color:var(--mute)}
+.bh>span:not(:first-child),.row span:not(:first-child){text-align:right}
+.side{max-height:242px;overflow-y:auto;overscroll-behavior:contain}
+.asks{display:flex;flex-direction:column-reverse}
+.row{position:relative;line-height:22px;cursor:pointer;border-radius:3px;padding-inline:2px}
+.row span{position:relative;z-index:1}
+.row i{position:absolute;right:0;top:1px;bottom:1px;border-radius:2px}
+.row i.d{background:color-mix(in srgb,var(--down) 14%,transparent)}
+.row i.u{background:color-mix(in srgb,var(--up) 14%,transparent)}
+.row:hover{background:var(--panel)}
+.mid{display:flex;align-items:baseline;gap:10px;padding:8px 2px;border-block:1px solid var(--line)}
+.mid b{font-size:20px;font-variant-numeric:tabular-nums}
+.mid span{font-size:13px;color:var(--mute)}
+.seg.two{display:grid;grid-template-columns:1fr 1fr}
+#sideSel[data-v=buy] button[aria-pressed=true]{background:var(--up);color:var(--on)}
+#sideSel[data-v=sell] button[aria-pressed=true]{background:var(--down);color:var(--on)}
+#pSide[data-v=long] button[aria-pressed=true]{background:var(--up);color:var(--on)}
+#pSide[data-v=short] button[aria-pressed=true]{background:var(--down);color:var(--on)}
+.addm{max-width:360px}
+.orders td .btn+.btn{margin-left:6px}
+.hot{color:var(--down);font-weight:700}
+.fld{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:46px;font-size:14px;color:var(--mute)}
+.fld:focus-within{border-color:var(--coin);box-shadow:0 0 0 1px var(--coin)}
+.fld input{border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);text-align:right;width:100%;outline:0;padding:10px 0;font-variant-numeric:tabular-nums}
+.fld input:disabled{color:var(--mute)}
+.fld em{font-style:normal}
+.pct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pct button{min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;color:var(--mute)}
+.pct button:hover{color:var(--ink);background:var(--panel)}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
+.kv b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.go{min-height:48px;border:0;border-radius:10px;font-size:16px;font-weight:700;color:var(--on);background:var(--up)}
+.go.sell{background:var(--down)}
+.go:hover{filter:brightness(1.07)}
+.msg{margin:0;font-size:14px;min-height:21px}
+.msg.err,.sm.err{color:var(--down)}
+.asset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}
+.asset dt{font-size:13px;color:var(--mute)}
+.asset dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sm{font-size:13px;color:var(--mute);margin:0}
+.orders{margin-top:16px}
+.orders td .btn{min-height:32px;padding:0 10px;font-size:13px}
+.empty{margin:0;color:var(--mute);font-size:14px}
+.banner{margin:0 0 10px;padding:10px 14px;border-radius:10px;display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;border:1px solid}
+.banner.warn{background:color-mix(in srgb,#fbb315 18%,var(--bg));border-color:color-mix(in srgb,#fbb315 70%,transparent)}
+.banner.bad{background:color-mix(in srgb,var(--down) 12%,var(--bg));border-color:var(--down)}
+.banner b{font-weight:700}
+.banner .btn{min-height:36px}
+.over{position:fixed;inset:0;background:rgb(0 0 0/.55);display:grid;place-items:center;z-index:20;padding:16px}
+.ovbox{background:var(--bg);border-radius:14px;padding:22px;max-width:440px;width:100%;display:grid;gap:14px;box-shadow:0 12px 40px rgb(0 0 0/.35)}
+.ovbox h2{font-size:22px;color:var(--down)}
+.go:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.wide{grid-column:1/-1}
+.asset.four{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px 28px}
+.blk{display:grid;gap:10px;align-content:start}
+h3{font-size:15px;line-height:1.3;margin:0;font-weight:600}
+.seg.quad{display:grid;grid-template-columns:1fr 1fr}
+input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);cursor:pointer}
+.two-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:760px){.trade{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:860px){.stats{margin:0;grid-template-columns:repeat(4,auto)}}
+@media(max-width:600px){.head{gap:12px 24px;padding-top:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px 16px}.fig{height:clamp(380px,66vh,600px)}.bar{gap:8px}.ctl{gap:6px}.ind{gap:8px 14px}.seg button{padding:0 9px}th,td{padding:6px 8px;font-size:13px}}
+@media(pointer:coarse){.seg button{min-height:44px}.btn,.chk{min-height:44px}.ma{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.btn:active,.seg button:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="wrap head">
+  <div class="pair">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="23" fill="var(--coin)"/>
+      <circle cx="24" cy="24" r="19.5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.4"/>
+      <path d="M13.5 30.2c-.3-7.3 5.1-12.9 12-12.6 3.3.1 5.7 2.1 6.4 4.5l4.9 1.5-4.7 1.8c-1.1 6-6.6 9.7-12.6 8.6l-7.9 3.4 3.3-5.4c-.8-.5-1.3-1.1-1.4-1.8z" fill="#fff"/>
+      <path d="M17.6 28.6c2.6-4.1 7.5-5.1 10.8-2.4-2.5 2.7-6.8 4.1-10.8 2.4z" fill="var(--coin)" opacity=".5"/>
+      <circle cx="28.8" cy="21.3" r="1.4" fill="var(--coin)"/>
+    </svg>
+    <div><h1 data-nm>Bird币</h1><p class="sub"><span data-sym>BIRD</span> / USDT <span class="pill">模拟盘</span></p></div>
+  </div>
+  <div class="quote" aria-live="off"><div id="last" class="last">—</div><div id="chg" class="chg">—</div></div>
+  <dl class="stats">
+    <div><dt>24h 最高</dt><dd id="h24">—</dd></div>
+    <div><dt>24h 最低</dt><dd id="l24">—</dd></div>
+    <div><dt>24h 成交量 (<span data-sym>BIRD</span>)</dt><dd id="v24">—</dd></div>
+    <div><dt>24h 成交额 (USDT)</dt><dd id="a24">—</dd></div>
+  </dl>
+  <div class="seg" id="modeSel" role="group" aria-label="模式"><button data-m="user">用户模式</button><button data-m="admin">管理员模式</button></div>
+</header>
+<main class="wrap">
+  <div class="banner" id="banner" role="status" hidden></div>
+  <div class="bar">
+    <div class="seg" id="tfs" role="group" aria-label="K线周期"></div>
+    <div class="ctl">
+      <button id="latest" class="btn" hidden>回到最新 →</button>
+      <div class="seg"><button id="zo" aria-label="缩小">−</button><button id="zi" aria-label="放大">+</button></div>
+      <button id="play" class="btn" aria-pressed="true">暂停</button>
+      <label class="chk"><input type="checkbox" id="hollow" checked><span>空心阳线</span></label>
+    </div>
+  </div>
+  <div class="ind">
+    <div class="grp"><span class="lab">主图</span><div class="seg" id="mainSel" role="group" aria-label="主图指标"></div></div>
+    <div class="grp"><span class="lab">副图</span><div class="seg" id="subSel" role="group" aria-label="副图指标"></div></div>
+    <div class="grp"><label class="lab" for="tz">时区</label><select id="tz" class="btn sel"></select></div>
+  </div>
+  <div class="info">
+    <div class="read" id="read"></div>
+    <div class="mas" id="mas"></div>
+  </div>
+  <div class="fig" id="fig"><div class="whint" id="whint" aria-hidden="true"></div><canvas id="cv" tabindex="0" role="img" aria-label="Bird币 K线图，含主图指标、成交量和副图指标。方向键逐根查看，加号减号缩放。"></canvas></div>
+  <p class="hint">绿涨红跌；分时图以 24 小时前的价格（虚线）为界，高于它为绿、低于它为红。Shift + 滚轮（或 + − 按钮）缩放，按住拖动或左右滑动看历史，点击或方向键逐根查看。</p>
+  <section class="trade" aria-label="交易">
+    <div class="card" id="bookCard">
+      <div class="ch"><h2>盘口</h2><div class="seg sm" id="depthSel" role="group" aria-label="盘口档数"></div></div>
+      <div class="bh"><span>价格 (USDT)</span><span>数量 (<span data-sym>BIRD</span>)</span><span>成交额 (USDT)</span></div>
+      <div class="side asks" id="asks"></div>
+      <div class="mid" id="mid"></div>
+      <div class="side" id="bids"></div>
+      <p class="sm">用户模式下点击价格可填入限价单。</p>
+    </div>
+    <div class="pane" id="userPane">
+      <div class="card">
+        <div class="ch"><h2>下单</h2><div class="seg sm" id="mktSel" role="group" aria-label="交易类型"><button data-k="spot">现货</button><button data-k="lev">逐仓杠杆</button></div></div>
+        <div class="blk" id="spotForm">
+        <div class="seg two" id="sideSel" role="group" aria-label="买卖方向"><button data-s="buy">买入</button><button data-s="sell">卖出</button></div>
+        <div class="seg two" id="typeSel" role="group" aria-label="订单类型"><button data-t="limit">限价单</button><button data-t="market">市价单</button></div>
+        <label class="fld"><span>价格</span><input id="fPrice" type="number" inputmode="decimal" step="0.0001" min="0"><em>USDT</em></label>
+        <label class="fld"><span>数量</span><input id="fQty" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"><em data-sym>BIRD</em></label>
+        <div class="pct" id="pct"><button>25%</button><button>50%</button><button>75%</button><button>100%</button></div>
+        <div class="kv"><span>成交额</span><b id="fTotal">—</b></div>
+        <div class="kv"><span>可用</span><b id="fAvail">—</b></div>
+        <button id="fGo" class="go">买入</button>
+        <p id="fMsg" class="msg" aria-live="polite"></p>
+        </div>
+        <div class="blk" id="levForm" hidden>
+        <div class="seg two" id="pSide" role="group" aria-label="开仓方向"><button data-p="long">开多</button><button data-p="short">开空</button></div>
+        <div class="kv"><span>杠杆</span><b id="levOut">1×</b></div>
+        <input type="range" id="levIn" min="1" max="3" step="1" value="1" aria-label="杠杆倍数">
+        <div class="pct" id="levQ"></div>
+        <label class="fld"><span>保证金</span><input id="pMargin" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"><em>USDT</em></label>
+        <div class="pct" id="pPct"><button>25%</button><button>50%</button><button>75%</button><button>100%</button></div>
+        <div class="kv"><span>仓位价值</span><b id="pNot">—</b></div>
+        <div class="kv"><span>预计强平价</span><b id="pLiq">—</b></div>
+        <div class="kv"><span>手续费</span><b id="pFee">—</b></div>
+        <div class="kv"><span>可用</span><b id="pAvail">—</b></div>
+        <button id="pGo" class="go">开多</button>
+        <p id="pMsg" class="msg" aria-live="polite"></p>
+        <p class="sm">逐仓、市价开仓：每个仓位只用自己的保证金，被强平只亏这笔保证金。杠杆借出的部分按年化利率计息，从保证金里扣，强平价会随之慢慢靠近。</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>我的资产</h2>
+        <h3>合计</h3>
+        <dl class="asset" id="aSum"></dl>
+        <h3>现货</h3>
+        <dl class="asset" id="aSpot"></dl>
+        <p class="sm">每局初始资金固定 100,000 USDT。手续费 0.1%，买入从到账的币里扣，卖出从到账的 USDT 里扣。</p>
+      </div>
+      <div class="card" id="bankCard">
+        <div class="ch"><h2>鸟银 Bank of Bird</h2><span class="pill">日息 0.3%</span></div>
+        <dl class="asset" id="aBank"></dl>
+        <label class="fld"><span>金额</span><input id="bAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"><em>USDT</em></label>
+        <div class="two-b"><button class="btn" id="bMax">填入剩余额度</button><button class="btn" id="bAll">填入全部欠款</button></div>
+        <div class="two-b"><button class="go" id="bBorrow">借款</button><button class="go sell" id="bRepay">还款</button></div>
+        <p id="bMsg" class="msg" aria-live="polite"></p>
+        <p class="sm">额度 1,000,000 USDT，借到的钱直接进入 USDT 可用。按真实时间计息，关着页面也算；利息先从 USDT 可用里扣，不够就记进欠款。净资产 ≤ 0 时鸟银强平：撤销全部挂单，按这段时间的最低价卖出全部持币，用来还款，还不清的部分记为坏账，坏账同样计息、占用额度。还有额度就能接着借钱翻本，翻本时要把这轮借的钱亏光才会再次爆仓。额度用完时再爆仓，游戏结束。</p>
+      </div>
+    </div>
+    <div class="pane" id="adminPane" hidden>
+      <div class="card wide" id="houseCard">
+        <div class="ch"><h2>庄家视图</h2><button class="btn" id="hNear">插针到最近的强平线</button></div>
+        <dl class="asset four" id="hSum"></dl>
+        <div class="scroll"><table class="stack"><thead><tr><th>对象</th><th>规模</th><th>触发价</th><th>距现价</th><th>会发生什么</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
+        <p id="hMsg" class="msg" aria-live="polite"></p>
+        <p class="sm">庄家收入 = 手续费 + 鸟银利息（玩家用现金付掉的部分）+ 杠杆借款利息 + 强平时没收的剩余保证金；坏账算庄家的亏损，重新开局时计入。插针会多扎 0.5%，确保碰到强平线。</p>
+      </div>
+      <div class="card wide" id="ctlCard">
+        <div class="ch"><h2>行情控制</h2><span class="sm" id="ctlState"></span></div>
+        <div class="cg">
+          <div class="blk">
+            <div class="kv"><span>波动率</span><b id="vmOut">1.00×</b></div>
+            <div class="seg sm quad" id="vmPre" role="group" aria-label="波动率预设"><button data-v="0.5">平静 0.5×</button><button data-v="1">正常 1×</button><button data-v="3">妖币 3×</button><button data-v="10">疯狗 10×</button></div>
+            <input type="range" id="vmIn" min="0" max="100" step="1" aria-label="波动率倍数，0.2 到 20 倍">
+            <p class="sm">0.2× 到 20×，松手后生效。</p>
+          </div>
+          <div class="blk">
+            <div class="kv"><span>跳空频率</span><b id="jfOut"></b></div>
+            <input type="range" id="jfIn" min="0" max="20" step="1" aria-label="跳空频率倍数，0 到 10 倍">
+            <div class="kv"><span>跳空幅度</span><b id="jsOut"></b></div>
+            <input type="range" id="jsIn" min="1" max="10" step="1" aria-label="跳空幅度倍数，0.5 到 5 倍">
+            <p class="sm">跳空是突然一步跳到新价位，不会回来。</p>
+          </div>
+          <div class="blk">
+            <h3>拉盘 / 砸盘</h3>
+            <label class="fld"><span>目标价</span><input id="tgtP" type="number" inputmode="decimal" min="0" step="any"><em>USDT</em></label>
+            <div class="pct" id="tgtQ"><button data-x="-0.5">−50%</button><button data-x="-0.2">−20%</button><button data-x="0.2">+20%</button><button data-x="1">+100%</button></div>
+            <label class="fld"><span>用时</span><input id="tgtM" type="number" inputmode="numeric" min="1" max="10080" step="1" value="30"><em>分钟</em></label>
+            <div class="two-b"><button class="btn" id="tgtGo">开始</button><button class="btn" id="tgtX">停止</button></div>
+            <p class="sm" id="tgtS"></p>
+          </div>
+          <div class="blk">
+            <h3>插针</h3>
+            <div class="seg two sm" id="spDir" role="group" aria-label="插针方向"><button data-d="up">向上</button><button data-d="down">向下</button></div>
+            <label class="fld"><span>幅度</span><input id="spPct" type="number" inputmode="decimal" min="0.1" max="500" step="0.1" value="10"><em>%</em></label>
+            <div class="pct" id="spQ"><button>3%</button><button>10%</button><button>30%</button><button>60%</button></div>
+            <button class="btn" id="spGo">插针</button>
+            <p class="sm">几秒内扎出去再弹回来，会触发挂单成交。</p>
+          </div>
+          <div class="blk">
+            <div class="kv"><span>盘口深度</span><b id="dmOut"></b></div>
+            <input type="range" id="dmIn" min="0" max="100" step="1" aria-label="盘口挂单量倍数，0.1 到 100 倍">
+            <p class="sm">每档挂单量的倍数。价差会随波动率自动放大。</p>
+          </div>
+        </div>
+        <p id="ctlMsg" class="msg" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>杠杆参数（逐仓）</h2>
+        <form id="cfgForm" class="card-form">
+          <label class="fld"><span>最大杠杆</span><input id="cMax" type="number" inputmode="numeric" min="1" max="500" step="1"><em>倍</em></label>
+          <label class="fld"><span>维持保证金 q</span><input id="cQ" type="number" inputmode="decimal" min="1" max="99" step="1"><em>%</em></label>
+          <label class="fld"><span>手续费</span><input id="cFee" type="number" inputmode="decimal" min="0" max="5" step="0.01"><em>%</em></label>
+          <label class="fld"><span>杠杆借款年化</span><input id="cIr" type="number" inputmode="decimal" min="0" max="1000" step="1"><em>%</em></label>
+          <button class="btn">保存</button>
+        </form>
+        <p class="sm" id="cInfo"></p>
+        <p class="sm err" id="cPrev" aria-live="polite"></p>
+        <p class="sm" id="cMsg" aria-live="polite">q 是强平时还剩下的初始保证金比例：q = 50% 就是亏掉一半保证金时强平。改 q 会立刻移动所有现有仓位的强平价；手续费对现货和杠杆都生效。</p>
+      </div>
+      <div class="card">
+        <h2>币种设置</h2>
+        <form id="nameForm" class="card-form">
+          <label class="fld"><span>名称</span><input id="nmIn" maxlength="16" autocomplete="off"></label>
+          <label class="fld"><span>代码</span><input id="symIn" maxlength="10" autocomplete="off" style="text-transform:uppercase"></label>
+          <button class="btn">保存</button>
+        </form>
+        <p id="nmMsg" class="sm" aria-live="polite">名称最多 16 个字；代码为 2 到 10 位大写字母或数字，交易对、数量单位和订单里都会跟着改。</p>
+      </div>
+      <div class="card">
+        <h2>行情与用户</h2>
+        <p class="sm">用新的随机种子重新生成全部历史K线，并清空控盘记录。价格会跳到新的位置，用户的挂单按新价格撮合。</p>
+        <button id="regen" class="btn">重新生成K线</button>
+        <dl class="asset" id="adminView"></dl>
+        <button id="resetAcct" class="btn">重置用户账户</button>
+        <p id="rMsg" class="sm" aria-live="polite">重置会把用户账户恢复成 100,000 USDT，清空持仓、鸟银欠款和全部订单，开始新的一局。</p>
+      </div>
+    </div>
+  </section>
+  <section class="card orders" aria-label="订单列表">
+    <div class="ch"><h2>订单列表</h2><div class="seg sm" id="ordTab" role="group" aria-label="订单筛选"><button data-o="pos">当前仓位</button><button data-o="open">当前委托</button><button data-o="hist">历史委托</button></div></div>
+    <div id="posWrap" class="blk">
+      <label class="fld addm"><span>追加保证金金额</span><input id="addAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"><em>USDT</em></label>
+      <div class="scroll"><table class="stack"><thead><tr><th>方向</th><th>杠杆</th><th>数量</th><th>开仓价</th><th>最新价</th><th>保证金</th><th>未实现盈亏</th><th>保证金比率</th><th>强平价</th><th></th></tr></thead><tbody id="posBody"></tbody></table></div>
+      <p id="posMsg" class="msg" aria-live="polite"></p>
+    </div>
+    <div class="scroll" id="ordWrap"><table class="stack"><thead><tr><th>时间</th><th>方向</th><th>类型</th><th>委托价</th><th>数量</th><th>已成交</th><th>成交均价</th><th>手续费</th><th>状态</th><th></th></tr></thead><tbody id="ordBody"></tbody></table></div>
+    <p class="empty" id="ordEmpty">暂无订单</p>
+  </section>
+  <details id="det"><summary>最近 20 根K线数据</summary>
+    <div class="scroll"><table><thead><tr><th>时间</th><th>开盘</th><th>最高</th><th>最低</th><th>收盘</th><th>涨跌幅</th><th>成交量</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </details>
+  <p class="note"><span data-nm>Bird币</span>是虚构标的。交易为模拟撮合：市价单按盘口逐档成交，限价单能立即成交的部分先吃盘口，剩余挂单在价格触及时按限价成交。账户、订单和币种名称只保存在这台设备的浏览器里。每局初始资金固定 100,000 USDT，可以向鸟银（Bank of Bird）借最多 1,000,000 USDT，日息 0.3%（年化 109.5%）。行情由带波动聚集、趋势切换和偶发跳变的随机游走模型实时生成，走势由随机种子和管理员的控盘记录唯一决定：关掉页面再打开，行情从离开时接着走，离开期间的行情会补算出来。价格小数位随价格大小自动调整。仅供娱乐演示，不对应任何真实资产，也不构成投资建议。指标按 TradingView 内置指标的算法计算：MA(7,25,99)，BB 布林带(20,2)，MACD(12,26,9)，Stoch(14,1,3)，RSI(14) 及其 14 期均线。Bird币和其他虚拟货币一样 7×24 小时连续交易，没有休市和周末缺口。行情时间和真实时钟同步，1 分钟K线要真的走满 1 分钟才收线；暂停后再继续，会把暂停期间的行情补齐。时间按所选时区显示（含夏令时），K线始终按 UTC 切分，日K从 UTC 0 点开始并按 UTC 日期标注，和币安、TradingView 一致。</p>
+</main>
+<div class="over" id="over" role="alertdialog" aria-modal="true" aria-labelledby="overT" aria-describedby="overMsg" hidden>
+  <div class="ovbox">
+    <h2 id="overT">游戏结束</h2>
+    <p class="msg err" id="overMsg">鸟银额度已经用完，账户再次爆仓。</p>
+    <dl class="asset" id="overStats"></dl>
+    <button class="go" id="restart">重新开始游戏</button>
+    <button class="btn" id="overHide">先看看行情</button>
+  </div>
+</div>
+<i id="probe" hidden></i>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),fig=$('fig'),ctx=cv.getContext('2d');
+const MIN=60000,N=120*1440;
+const TF=[['分时',1,'line'],['1分',1],['5分',5],['15分',15],['1时',60],['4时',240],['日',1440]];
+const TZS=[['UTC','UTC'],['新加坡','Asia/Singapore'],['纽约','America/New_York'],['洛杉矶','America/Los_Angeles'],['东京','Asia/Tokyo'],['柏林','Europe/Berlin']];
+const MAINS=['MA','BB'],SUBS=[['MACD','MACD'],['STOCH','Stoch'],['RSI','RSI'],['','关闭']];
+const SUBNAME={MACD:'MACD 12 26 9',STOCH:'Stoch 14 1 3',RSI:'RSI 14'};
+const MP=[7,25,99],MK=['ma5','ma10','ma30'],BK=['ma10','ma5','ma10'];
+const FONT='13px Inter,"PingFang SC","Microsoft YaHei",sans-serif';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rgba=(c,a)=>c.replace(/rgba?\(([^,]+),([^,]+),([^,)]+).*$/,`rgba($1,$2,$3,${a})`);
+const pad=n=>String(n).padStart(2,'0');
+let DP=4,TK=1e-4;
+// about 6 significant digits per value, never finer than the current tick
+const fp=v=>{const a=Math.abs(v);return v.toFixed(a?clamp(5-Math.floor(Math.log10(a)),0,DP):DP)};
+const fv=v=>v>=1e8?(v/1e8).toFixed(2)+'亿':v>=1e4?(v/1e4).toFixed(2)+'万':v.toFixed(0);
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),f=x/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+/* minutes the zone is ahead of UTC at time t, DST included; cached per hour since zones change offset on the hour */
+const fmts={},offC=new Map();
+function tzOff(t,z=TZS[tzi][1]){
+  if(z==='UTC')return 0;
+  const h=Math.floor(t/3600000),key=z+h;let o=offC.get(key);if(o!==undefined)return o;
+  try{const f=fmts[z]||(fmts[z]=new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}));
+    const p={};for(const x of f.formatToParts(new Date(h*3600000)))p[x.type]=+x.value;
+    o=(Date.UTC(p.year,p.month-1,p.day,p.hour%24,p.minute)-h*3600000)/MIN}catch(e){o=0}
+  offC.set(key,o);return o}
+const offLabel=o=>'UTC'+(o?(o>0?'+':'−')+Math.abs(o)/60:'');
+/* candles open on UTC boundaries like Binance; times show in the chosen zone, daily candles by their UTC session date as on TradingView */
+function ft(t){const daily=TF[tfi][1]>=1440,d=new Date(daily?t:t+tzOff(t)*MIN),day=`${d.getUTCFullYear()}/${pad(d.getUTCMonth()+1)}/${pad(d.getUTCDate())}`;
+  return daily?day:`${day} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`}
+
+const saved=(()=>{try{return JSON.parse(localStorage.getItem('birdk-v2')||'{}')}catch(e){return{}}})();
+let gs=null,st,T,O,H,L,C,V,A,MA=[[],[],[]];
+let tzi=TZS[saved.tzi]?saved.tzi:0,tfi=TF[saved.tfi]?saved.tfi:3,hollow=true,showMA=[true,true,true],seed=Number.isInteger(saved.seed)?saved.seed:20261205;
+let mainI=MAINS.includes(saved.mainI)?saved.mainI:'MA',subI=SUBS.some(s=>s[0]===saved.subI)?saved.subI:'MACD';
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let vw=8,off=0,hover=null,hy=null,W=0,Hh=0,AX=70,AX0=70,plotR=0,dirty=true,K={},drag=null;
+/* the price path is fixed by the seed, the start time G and the admin's control events,
+   so closing the page and coming back continues the same market, with the time away filled in */
+const EVT=['vol','jmp','tgt','tgtx','spk'];
+const okEv=e=>e&&Number.isInteger(e.j)&&e.j>=0&&EVT.includes(e.t)&&['v','f','s','p','n','k'].every(x=>e[x]===undefined||Number.isFinite(e[x]));
+let G=Number.isFinite(saved.g0)?saved.g0:null,ev=Array.isArray(saved.ev)?saved.ev.filter(okEv):[],evAt=new Map();
+let ck=saved.ck&&Number.isInteger(saved.ck.j)&&Number.isFinite(saved.ck.s)&&saved.ck.st&&Number.isFinite(saved.ck.st.lp)?saved.ck:null;
+let dm=Number.isFinite(saved.dm)&&saved.dm>=0.1&&saved.dm<=100?saved.dm:1;
+const save=()=>{try{localStorage.setItem('birdk-v2',JSON.stringify({tfi,mainI,subI,tzi,seed,mode,depth,coin,acct,orders,oid,g0:G,ev,ck,dm,pos,cfg,mkt,house}))}catch(e){}};
+
+// main stream: one mulberry32 whose state can be checkpointed; per-step detail uses its own hashed stream
+let rs=0;
+const R=()=>{rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const mul=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function gauss(){if(gs!==null){const g=gs;gs=null;return g}const u=R()||1e-12,v=R(),m=Math.sqrt(-2*Math.log(u));gs=m*Math.sin(2*Math.PI*v);return m*Math.cos(2*Math.PI*v)}
+const gq=q=>Math.sqrt(-2*Math.log(q()||1e-12))*Math.cos(2*Math.PI*q());
+// 10-second steps (6 a minute), each drawn as 10 one-second points; a spike bends 4 of those points
+const SPM=6,PTS=10,LMIN=Math.log(1e-6),LMAX=Math.log(1e7),SPK=[.45,1,.55,.2];
+const cur={j:-1,k:PTS,p:new Float64Array(PTS+1),v:0,full:false,spk:false};
+let fullFrom=0,ckAt=-1,tlo=Infinity,thi=-Infinity;
+const simT=()=>G+(cur.j*PTS+cur.k)*1000;
+
+/* one-minute bars: log-vol mean-reverts, drift wanders, rare jumps; higher periods aggregate these */
+function newMinute(t){
+  st.lv=st.lv*0.99+0.08*gauss();
+  st.mu=st.mu*0.9995+6e-7*gauss();
+  if(R()<0.0004*st.jf){st.jmp=(R()<0.5?-1:1)*(0.012+0.035*R())*st.js;st.lv+=0.9}
+  const c=Math.exp(st.lp);
+  T.push(t);O.push(c);H.push(c);L.push(c);C.push(c);V.push(0);
+}
+function spike(e){const a=Math.log(1+e.v);for(let i=0;i<SPK.length;i++){const k=e.k+i;if(k>0&&k<PTS)cur.p[k]+=a*SPK[i]}cur.spk=true}
+function beginStep(j){
+  const es=evAt.get(j)||[];
+  for(const e of es){if(e.t==='vol')st.vm=e.v;else if(e.t==='jmp'){st.jf=e.f;st.js=e.s}else if(e.t==='tgt')st.tgt={lp:Math.log(e.p),n:e.n};else if(e.t==='tgtx')st.tgt=null}
+  if(j%SPM===0)newMinute(G+j/SPM*MIN);
+  const f=1/SPM,z=gauss(),s=0.0011*Math.exp(st.lv)*Math.sqrt(f)*st.vm,lp=st.lp;
+  let r=(st.mu-0.00001*(lp-st.anchor))*f+s*z;
+  if(st.jmp){r+=st.jmp;st.jmp=0}
+  // pump / dump: steer the remaining distance evenly over the steps left, noise included; land exactly on the last one
+  const g=st.tgt;
+  if(g){if(g.n<=1){r=g.lp-lp;st.anchor=g.lp;st.mu=0;st.tgt=null}else{r+=(g.lp-lp-r)/g.n;g.n--}}
+  r=clamp(lp+r,LMIN,LMAX)-lp;
+  const p=cur.p;cur.j=j;cur.k=0;cur.full=j>=fullFrom;cur.spk=false;
+  if(cur.full){// brownian bridge between the step's ends, for the recent past and the live market
+    const q=mul(seed^Math.imul(j+1,0x9E3779B1)),bs=s/Math.sqrt(PTS);let w=0;p[0]=0;
+    for(let k=1;k<=PTS;k++){w+=bs*gq(q);p[k]=w}
+    for(let k=0;k<=PTS;k++)p[k]=lp+r*k/PTS+p[k]-k/PTS*w}
+  else for(let k=0;k<=PTS;k++)p[k]=lp+r*k/PTS;
+  for(const e of es)if(e.t==='spk')spike(e);
+  const hr=((G+Math.floor(j/SPM)*MIN)/3600000)%24;
+  cur.v=f/PTS*55000*Math.exp(0.5*st.lv-lp)*(0.45+0.55*Math.abs(z))*(1+0.35*Math.cos((hr-14)/12*Math.PI))*Math.sqrt(st.vm)*(cur.spk?4:1)*(1+Math.min(15,0.5*Math.max(0,Math.abs(r)-2*s)/s));// pumps, dumps and jumps trade heavy
+  st.lp=lp+r;
+}
+function reveal(k){
+  const i=C.length-1,p=cur.p;
+  if(!cur.full&&!cur.spk&&cur.k===0&&k===PTS){const x=Math.exp(p[PTS]);C[i]=x;if(x>H[i])H[i]=x;if(x<L[i])L[i]=x;V[i]+=cur.v*PTS;cur.k=PTS;return}
+  for(let kk=cur.k+1;kk<=k;kk++){const x=Math.exp(p[kk]);C[i]=x;if(x>H[i])H[i]=x;if(x<L[i])L[i]=x;if(x<tlo)tlo=x;if(x>thi)thi=x;V[i]+=cur.v}
+  if(k>cur.k)cur.k=k;
+}
+// reveal the path up to a wall-clock time, one second at a time
+function runTo(now){
+  const E=Math.floor((now-G)/1000),jt=Math.floor(E/PTS),kt=E-jt*PTS;
+  while(cur.j<jt){reveal(PTS);const j=cur.j+1;if(j===ckAt)ck={j,s:rs,g:gs,st:JSON.parse(JSON.stringify(st))};beginStep(j)}
+  if(kt>cur.k)reveal(kt);
+}
+function generate(){
+  const now=Date.now();
+  if(G===null||!(G<now)){G=Math.floor(now/MIN)*MIN-(N-1)*MIN;ck=null;ev=[]}
+  evAt=new Map();for(const e of ev){if(!evAt.has(e.j))evAt.set(e.j,[]);evAt.get(e.j).push(e)}
+  T=[];O=[];H=[];L=[];C=[];V=[];gs=null;
+  if(ck){rs=ck.s|0;gs=ck.g;st=JSON.parse(JSON.stringify(ck.st));cur.j=ck.j-1}
+  else{rs=seed|0;const anchor=Math.log(5+7*R());st={lp:anchor+0.25*gauss(),anchor,lv:0,mu:0,jmp:0,vm:1,jf:1,js:1,tgt:null};cur.j=-1}
+  cur.k=PTS;
+  // keep the last 120 days; a checkpoint at their start means the next visit replays only from there
+  const m0=Math.max(0,Math.floor((now-G)/MIN)-(N-1));
+  fullFrom=Math.floor((now-G)/10000)-2*1440*SPM;
+  ckAt=m0*SPM>(ck?ck.j:-1)?m0*SPM:-1;
+  runTo(now);
+  const cut=T.findIndex(t=>t>=G+m0*MIN);if(cut>0)for(const a of [T,O,H,L,C,V])a.splice(0,cut);
+  if(ck)ev=ev.filter(e=>e.j>=ck.j);
+  setDP(C[C.length-1]);
+}
+// price decimals follow the price (about 6 significant digits), with some slack so they don't flicker at 10, 100…
+function setDP(p){if(p>=10**(5-DP)/1.5&&p<10**(6-DP)*1.5)return false;
+  DP=clamp(5-Math.floor(Math.log10(p)),0,10);TK=10**-DP;dirty=true;return true}
+const bk=(t,m)=>Math.floor(t/(m*MIN));
+function aggFrom(i0){
+  const m=TF[tfi][1];let b=null;
+  for(let i=i0;i<T.length;i++){
+    const x=bk(T[i],m),k=A.c.length-1;
+    if(x!==b){b=x;A.t.push(x*m*MIN);A.o.push(O[i]);A.h.push(H[i]);A.l.push(L[i]);A.c.push(C[i]);A.v.push(V[i]);A.i.push(i)}
+    else{if(H[i]>A.h[k])A.h[k]=H[i];if(L[i]<A.l[k])A.l[k]=L[i];A.c[k]=C[i];A.v[k]+=V[i]}
+  }
+}
+function maFrom(k0){
+  MP.forEach((p,j)=>{const r=MA[j];r.length=k0;const s0=Math.max(0,k0-p+1);let s=0;
+    for(let k=s0;k<k0;k++)s+=A.c[k];
+    for(let k=k0;k<A.c.length;k++){s+=A.c[k];if(k-p>=s0)s-=A.c[k-p];r[k]=k>=p-1?s/p:NaN}});
+}
+/* indicators as TradingView's built-ins compute them, recomputed from candle k0 onward using the stored state at k0-1 */
+const FK=['bm','bu','bd','e12','e26','mc','sg','mh','sk','sd','gu','gd','ru','rd','rs','rm'],I={};
+FK.forEach(x=>I[x]=[]);
+const sma=(a,k,n)=>{let s=0;for(let i=k-n+1;i<=k;i++)s+=a[i];return s/n};
+// ta.ema / ta.rma: empty until n source values exist (from index f0), seeded with their simple average
+const seeded=(out,src,k,n,f0,al)=>k<f0+n-1?NaN:k===f0+n-1?sma(src,k,n):out[k-1]+al*(src[k]-out[k-1]);
+function indFrom(k0){
+  FK.forEach(x=>I[x].length=k0);
+  const c=A.c,h=A.h,l=A.l;
+  for(let k=k0;k<c.length;k++){
+    // BB 20 2: population standard deviation, like ta.stdev
+    if(k>=19){const m=sma(c,k,20);let q=0;for(let i=k-19;i<=k;i++)q+=(c[i]-m)**2;const sd=Math.sqrt(q/20);I.bm[k]=m;I.bu[k]=m+2*sd;I.bd[k]=m-2*sd}
+    else I.bm[k]=I.bu[k]=I.bd[k]=NaN;
+    // MACD 12 26 9: histogram = MACD - Signal, not doubled
+    I.e12[k]=seeded(I.e12,c,k,12,0,2/13);I.e26[k]=seeded(I.e26,c,k,26,0,2/27);
+    I.mc[k]=I.e12[k]-I.e26[k];
+    I.sg[k]=seeded(I.sg,I.mc,k,9,25,0.2);I.mh[k]=I.mc[k]-I.sg[k];
+    // Stoch 14 1 3: %K = raw stochastic, %D = 3-bar SMA of %K
+    if(k>=13){let hh=-Infinity,ll=Infinity;for(let i=k-13;i<=k;i++){if(h[i]>hh)hh=h[i];if(l[i]<ll)ll=l[i]}I.sk[k]=hh>ll?(c[k]-ll)/(hh-ll)*100:50}
+    else I.sk[k]=NaN;
+    I.sd[k]=k>=15?sma(I.sk,k,3):NaN;
+    // RSI 14 with Wilder's RMA, plus TradingView's default RSI-based MA (SMA 14)
+    const ch=k>0?c[k]-c[k-1]:NaN;I.gu[k]=Math.max(ch,0);I.gd[k]=Math.max(-ch,0);
+    I.ru[k]=seeded(I.ru,I.gu,k,14,1,1/14);I.rd[k]=seeded(I.rd,I.gd,k,14,1,1/14);
+    const u=I.ru[k],d=I.rd[k];I.rs[k]=isNaN(u)?NaN:d===0?100:u===0?0:100-100/(1+u/d);
+    I.rm[k]=k>=27?sma(I.rs,k,14):NaN;
+  }
+}
+function aggregate(){A={t:[],o:[],h:[],l:[],c:[],v:[],i:[]};aggFrom(0);maFrom(0);indFrom(0)}
+function updateLast(){
+  const k=A.c.length-1,i0=A.i[k];
+  for(const a of Object.values(A))a.length=k;
+  aggFrom(i0);maFrom(k);indFrom(k);
+}
+/* the simulated clock follows the real one: each tick generates exactly the seconds that have passed,
+   and after a pause or a sleeping tab it catches up in 10 s steps, the same grain as the history */
+function tick(){
+  const j0=cur.j,k0=cur.k,n0=A.c.length;tlo=Infinity;thi=-Infinity;
+  runTo(Date.now());
+  if(cur.j===j0&&cur.k===k0)return;
+  setDP(C[C.length-1]);
+  updateLast();
+  if(off>0)off+=A.c.length-n0;
+  stats();readout();table();dirty=true;
+  market(tlo,thi);
+  if(mode==='admin'){renderCtl();renderHouse()}
+}
+
+function stats(){
+  const n=C.length-1,i0=Math.max(0,n-1439);let h=-Infinity,l=Infinity,v=0,a=0;
+  for(let i=i0;i<=n;i++){if(H[i]>h)h=H[i];if(L[i]<l)l=L[i];v+=V[i];a+=V[i]*C[i]}
+  const p=C[n],df=p-O[i0],pc=df/O[i0]*100,up=df>=0,cl=up?'u':'d',sg=up?'+':'';
+  $('last').textContent=fp(p);$('last').className='last '+cl;
+  $('chg').className='chg '+cl;
+  $('chg').innerHTML=`${up?'▲':'▼'} ${sg}${fp(df)}&nbsp; ${sg}${pc.toFixed(2)}%<em>24h</em>`;
+  $('h24').textContent=fp(h);$('l24').textContent=fp(l);$('v24').textContent=fv(v);$('a24').textContent=fv(a);
+}
+function legend(){
+  const el=$('mas');
+  if(mainI==='MA'){
+    el.innerHTML=MP.map((p,j)=>`<button class="ma" aria-pressed="${showMA[j]}"><span class="k" style="background:var(--${MK[j]})"></span>MA${p} <b id="mv${j}">—</b></button>`).join('');
+    [...el.children].forEach((b,j)=>b.addEventListener('click',()=>{showMA[j]=!showMA[j];b.setAttribute('aria-pressed',showMA[j]);dirty=true}));
+  }else el.innerHTML='<span class="ma">BB 20 2</span>'+['Upper','Basis','Lower'].map((n,j)=>`<span class="ma"><span class="k" style="background:var(--${BK[j]})"></span>${n} <b id="bv${j}">—</b></span>`).join('');
+}
+function readout(){
+  const k=hover??A.c.length-1,pc=k>0?A.c[k-1]:A.o[k],c=A.c[k],ch=c-pc,cp=ch/pc*100,amp=(A.h[k]-A.l[k])/pc*100,cl=ch>=0?'u':'d',sg=ch>=0?'+':'';
+  const f=[['开',fp(A.o[k])],['高',fp(A.h[k])],['低',fp(A.l[k])],['收',fp(c),cl],['涨跌',sg+fp(ch),cl],['涨跌幅',(ch>=0?'▲ ':'▼ ')+sg+cp.toFixed(2)+'%',cl],['振幅',amp.toFixed(2)+'%'],['量',fv(A.v[k])]];
+  $('read').innerHTML=`<span><b>${ft(A.t[k],true)}</b></span>`+f.map(([a,b,x])=>`<span><i>${a}</i><b class="${x||''}">${b}</b></span>`).join('');
+  const put=(id,v)=>{const e=$(id);if(e)e.textContent=isNaN(v)?'—':fp(v)};
+  if(mainI==='MA')MP.forEach((p,j)=>put('mv'+j,MA[j][k]));
+  else [I.bu,I.bm,I.bd].forEach((a,j)=>put('bv'+j,a[k]));
+}
+function table(){
+  if(!$('det').open)return;
+  const n=A.c.length,rows=[];
+  for(let k=n-1;k>=Math.max(0,n-20);k--){const pc=k>0?A.c[k-1]:A.o[k],cp=(A.c[k]-pc)/pc*100,cl=cp>=0?'u':'d';
+    rows.push(`<tr><td>${ft(A.t[k],true)}</td><td>${fp(A.o[k])}</td><td>${fp(A.h[k])}</td><td>${fp(A.l[k])}</td><td class="${cl}">${fp(A.c[k])}</td><td class="${cl}">${cp>=0?'▲ +':'▼ '}${cp.toFixed(2)}%</td><td>${fv(A.v[k])}</td></tr>`)}
+  $('tb').innerHTML=rows.join('');
+}
+
+function colors(){const p=$('probe');for(const k of ['bg','ink','mute','grid','axis','up','down','on','cross','tag',...MK]){p.style.color=`var(--${k})`;K[k]=getComputedStyle(p).color}dirty=true}
+const endIdx=()=>A.c.length-1+3-off;
+const X=k=>plotR-(endIdx()-k+0.5)*vw;
+function setOff(v){off=clamp(v,0,Math.max(0,A.c.length-8));$('latest').hidden=off<=0.5;dirty=true}
+function zoomAt(px,f){const e=endIdx(),idx=e+0.5-(plotR-px)/vw;vw=clamp(vw*f,2,40);setOff(A.c.length-1+3-(idx-0.5+(plotR-px)/vw))}
+function setHover(px,py){if(px>=plotR){hover=null;hy=null}else{hover=clamp(Math.round(endIdx()+0.5-(plotR-px)/vw),0,A.c.length-1);hy=py}readout();dirty=true}
+
+function draw(){
+  dirty=false;if(!W)return;
+  const dpr=devicePixelRatio||1;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,Hh);
+  // the price axis widens when the price needs more digits
+  ctx.font='600 '+FONT;AX=Math.max(AX0,Math.ceil(ctx.measureText(fp(A.c[A.c.length-1])).width)+18);plotR=W-AX;
+  const XH=26,xT=Hh-XH,sub=subI!=='',volH=Math.round(xT*(sub?0.15:0.2)),subH=sub?Math.round(xT*0.24):0;
+  const sTop=xT-subH,sT=sTop+24,sB=xT-6,vB=sub?sTop:xT,vTop=vB-volH,vT=vTop+24,mT=12,mB=vTop-8;
+  const last=A.c.length-1,e=endIdx(),k0=Math.max(0,Math.floor(e-plotR/vw)),k1=Math.min(last,Math.ceil(e)),kk=hover??last,narrow=W<520,isLine=TF[tfi][2]==='line';
+  const refP=O[Math.max(0,C.length-1440)];// the 24h change reference, same as the header
+  // main price range, including whichever overlay is on; the line chart scales to closes only
+  let chi=-Infinity,clo=Infinity,hk=k0,lk=k0,vm=0;
+  for(let k=k0;k<=k1;k++){const hv=isLine?A.c[k]:A.h[k],lv=isLine?A.c[k]:A.l[k];if(hv>chi){chi=hv;hk=k}if(lv<clo){clo=lv;lk=k}if(A.v[k]>vm)vm=A.v[k]}
+  let hi=chi,lo=clo;
+  for(const a of mainI==='MA'?MA.filter((x,j)=>showMA[j]):[I.bu,I.bd])for(let k=k0;k<=k1;k++){const m=a[k];if(m>hi)hi=m;if(m<lo)lo=m}
+  const sp=(hi-lo)||hi*0.01,pT=hi+sp*0.09,pB=lo-sp*0.09;
+  const Y=p=>mT+(pT-p)/(pT-pB)*(mB-mT),VY=v=>vB-v/(vm||1)*(vB-vT);
+  // sub-pane series and range
+  let SS=[],sLo=0,sHi=100,refs=[],band=null,dec=2;
+  if(subI==='MACD'){SS=[[I.mc,'ma10','MACD'],[I.sg,'ma5','Signal']];dec=DP;let a=0,b=0;
+    for(let k=k0;k<=k1;k++)for(const v of [I.mc[k],I.sg[k],I.mh[k]]){if(v<a)a=v;if(v>b)b=v}
+    const p=(b-a)*0.08||1e-4;sLo=a-p;sHi=b+p;refs=[0]}
+  else if(subI==='STOCH'){SS=[[I.sk,'ma10','%K'],[I.sd,'ma5','%D']];refs=[20,80];band=[20,80]}
+  else if(subI==='RSI'){SS=[[I.rs,'ma10','RSI'],[I.rm,'ma5','MA']];refs=[30,50,70];band=[30,70]}
+  const SY=v=>sT+(sHi-v)/(sHi-sLo)*(sB-sT),sf=v=>subI==='MACD'?fp(v):v.toFixed(dec);
+  ctx.font=FONT;ctx.textBaseline='middle';ctx.lineWidth=1;
+  // price grid + labels
+  const step=nice((pT-pB)/Math.max(2,Math.floor((mB-mT)/(narrow?48:56))));
+  ctx.textAlign='left';
+  for(let i=Math.ceil(pB/step);i*step<=pT;i++){const y=Math.round(Y(i*step))+.5;ctx.fillStyle=K.grid;ctx.fillRect(0,y-.5,plotR,1);ctx.fillStyle=K.mute;ctx.fillText(fp(i*step),plotR+8,y)}
+  if(sub)for(const r of refs){const y=Math.round(SY(r))+.5;ctx.fillStyle=K.grid;ctx.fillRect(0,y-.5,plotR,1);ctx.fillStyle=K.mute;ctx.fillText(String(r),plotR+8,y)}
+  // time grid + labels
+  const m=TF[tfi][1],gap=narrow?72:100,daily=m>=1440;
+  const sm=[1,2,5,10,15,30,60,120,240,360,720,1440,2880,4320,10080,20160,43200].find(c=>c%m===0&&c/m*vw>=gap)||43200;
+  // wall-clock minutes in the chosen zone; a label goes on the first candle of each step, so zones whose
+  // offset does not line up with the candle grid (New York on 4h candles) still get evenly spaced labels
+  const wl=k=>A.t[k]/MIN+(daily?0:tzOff(A.t[k]));
+  ctx.textAlign='center';
+  let pw=k0>0?wl(k0-1):null;
+  for(let k=k0;k<=k1;k++){const lm=wl(k),pr=pw;pw=lm;
+    if(pr===null?lm%sm:Math.floor(lm/sm)===Math.floor(pr/sm))continue;
+    const x=Math.round(X(k))+.5;if(x<0||x>plotR)continue;
+    ctx.fillStyle=K.grid;ctx.fillRect(x-.5,mT,1,xT-mT);
+    const d=new Date(lm*MIN),nd=pr===null?lm%1440===0:Math.floor(lm/1440)!==Math.floor(pr/1440);
+    const lab=sm>=1440||nd?`${pad(d.getUTCMonth()+1)}/${pad(d.getUTCDate())}`:`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+    if(x>24&&x<plotR-24){ctx.fillStyle=K.mute;ctx.fillText(lab,x,xT+XH/2)}}
+  // frames
+  ctx.fillStyle=K.axis;ctx.fillRect(0,xT,W,1);ctx.fillRect(plotR,0,1,xT);ctx.fillRect(0,vTop,W,1);if(sub)ctx.fillRect(0,sTop,W,1);
+  ctx.textAlign='left';ctx.fillStyle=K.mute;ctx.fillText(fv(vm),plotR+8,vT);
+  ctx.textAlign='center';ctx.fillText(offLabel(daily?0:tzOff(A.t[last])),plotR+AX/2,xT+XH/2);ctx.textAlign='left';
+  if(subI==='MACD'){const b=sHi-(sHi-sLo)*0.08/1.16;if(SY(b)<SY(0)-18)ctx.fillText(fp(b),plotR+8,SY(b))}
+  ctx.save();ctx.beginPath();ctx.rect(0,0,plotR,Hh);ctx.clip();
+  const halo=(t,x,y)=>{ctx.lineWidth=4;ctx.strokeStyle=K.bg;ctx.strokeText(t,x,y);ctx.fillText(t,x,y);ctx.lineWidth=1};
+  ctx.fillStyle=K.mute;halo('成交量',6,vTop+13);
+  const kA=Math.max(0,k0-1),kB=Math.min(last,k1+1);
+  const line=(a,col,f)=>{ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.beginPath();let on=false;
+    for(let k=kA;k<=kB;k++){const v=a[k];if(isNaN(v)){on=false;continue}const x=X(k),y=f(v);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke();ctx.lineWidth=1};
+  // shaded zone between the overbought / oversold lines
+  if(band){ctx.fillStyle=K.ma10;ctx.globalAlpha=.06;ctx.fillRect(0,SY(band[1]),plotR,SY(band[0])-SY(band[1]));ctx.globalAlpha=1}
+  // bollinger band fill under candles
+  if(mainI==='BB'){const ks=[];for(let k=kA;k<=kB;k++)if(!isNaN(I.bu[k]))ks.push(k);
+    if(ks.length>1){ctx.beginPath();ks.forEach((k,i)=>i?ctx.lineTo(X(k),Y(I.bu[k])):ctx.moveTo(X(k),Y(I.bu[k])));
+      for(let i=ks.length-1;i>=0;i--)ctx.lineTo(X(ks[i]),Y(I.bd[ks[i]]));ctx.closePath();ctx.fillStyle=K.ma10;ctx.globalAlpha=.08;ctx.fill();ctx.globalAlpha=1}}
+  // candles, volume, MACD histogram
+  let bw=Math.max(1,Math.round(vw*0.72));if(bw%2===0)bw--;const hb=(bw-1)/2,z0=Math.round(SY(0));
+  for(let k=k0;k<=k1;k++){
+    const x=Math.round(X(k)),o=A.o[k],c=A.c[k],up=c>=o,col=up?K.up:K.down,lx=x-hb;
+    const yh=Math.round(Y(A.h[k])),yl=Math.round(Y(A.l[k])),top=Math.round(Y(Math.max(o,c))),bh=Math.max(1,Math.round(Y(Math.min(o,c)))-top);
+    ctx.fillStyle=ctx.strokeStyle=col;
+    if(isLine){}
+    else if(up&&hollow&&bw>=3&&bh>2){ctx.fillRect(x,yh,1,top-yh);ctx.fillRect(x,top+bh,1,yl-top-bh);ctx.strokeRect(lx+.5,top+.5,bw-1,bh-1)}
+    else{ctx.fillRect(x,yh,1,Math.max(1,yl-yh));ctx.fillRect(lx,top,bw,bh)}
+    ctx.globalAlpha=.5;const vy=Math.round(VY(A.v[k]));ctx.fillRect(lx,vy,bw,vB-vy);
+    // histogram bars are strong while momentum grows and pale while it fades, as on TradingView
+    if(subI==='MACD'&&!isNaN(I.mh[k])){const v=I.mh[k],pv=I.mh[k-1],grow=isNaN(pv)||(v>=0?v>=pv:v<=pv),y1=Math.round(SY(v));
+      ctx.fillStyle=v>=0?K.up:K.down;ctx.globalAlpha=grow?.85:.35;ctx.fillRect(lx,Math.min(z0,y1),bw,Math.max(1,Math.abs(y1-z0)))}
+    ctx.globalAlpha=1;
+  }
+  // line chart: one ink line through every minute's close, over a fading area
+  // line chart: green above the price of 24 hours ago, red below it, each filled toward that baseline
+  if(isLine){const pts=[];for(let k=kA;k<=kB;k++)pts.push([X(k),Y(A.c[k])]);
+    const path=()=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))};
+    const ry=Y(refP),cy=clamp(ry,mT,mB);ctx.lineJoin='round';
+    for(const [col,y0,y1,far] of [[K.up,mT,cy,mT],[K.down,cy,mB,mB]]){if(y1-y0<0.5)continue;
+      ctx.save();ctx.beginPath();ctx.rect(0,y0,plotR,y1-y0);ctx.clip();
+      const g=ctx.createLinearGradient(0,far,0,cy);g.addColorStop(0,rgba(col,.24));g.addColorStop(1,rgba(col,.03));
+      path();ctx.lineTo(pts[pts.length-1][0],cy);ctx.lineTo(pts[0][0],cy);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+      path();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();ctx.restore()}
+    ctx.lineWidth=1;
+    if(ry>mT&&ry<mB){const y=Math.round(ry)+.5;ctx.setLineDash([2,3]);ctx.strokeStyle=K.mute;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotR,y);ctx.stroke();ctx.setLineDash([]);
+      ctx.textAlign='left';ctx.fillStyle=K.mute;halo('24h 前 '+fp(refP),6,y+(y<mB-20?12:-12))}}
+  // overlays
+  if(mainI==='MA'){for(let j=0;j<3;j++)if(showMA[j])line(MA[j],K[MK[j]],Y)}
+  else{line(I.bu,K.ma10,Y);line(I.bm,K.ma5,Y);line(I.bd,K.ma10,Y)}
+  for(const [a,c] of SS)line(a,K[c],SY);
+  // visible high / low markers
+  for(const [k,p] of [[hk,chi],[lk,clo]]){const x=X(k),y=Y(p),r=x<plotR/2,s=r?1:-1;
+    ctx.strokeStyle=K.mute;ctx.beginPath();ctx.moveTo(x+3*s,y);ctx.lineTo(x+16*s,y);ctx.stroke();
+    ctx.textAlign=r?'left':'right';ctx.fillStyle=K.ink;halo(fp(p),x+19*s,y)}
+  // sub-pane legend for the candle under the crosshair
+  if(sub){let x=6;const y=sTop+13;ctx.textAlign='left';
+    if(!narrow){ctx.fillStyle=K.mute;halo(SUBNAME[subI],x,y);x+=ctx.measureText(SUBNAME[subI]).width+14}
+    const items=SS.map(([a,c,n])=>[c,n,a[kk]]);if(subI==='MACD')items.push([null,'Hist',I.mh[kk]]);
+    for(const [c,n,v] of items){
+      if(c){ctx.fillStyle=K[c];ctx.fillRect(x,y-1,12,2)}else{ctx.fillStyle=v>=0?K.up:K.down;ctx.fillRect(x+3,y-5,6,10)}
+      x+=17;const t=`${n} ${isNaN(v)?'—':sf(v)}`;ctx.fillStyle=K.ink;halo(t,x,y);x+=ctx.measureText(t).width+14}}
+  // open positions: entry (solid) and liquidation (dashed) lines
+  const used=[];// label y positions already taken, so close lines stack their labels instead of overprinting
+  for(const x of pos){const col=x.side==='long'?K.up:K.down,lq=liqPx(x);
+    for(const [v,dash,t] of [[x.entry,[],`${lname(x)} 开仓 ${fp(x.entry)}`],[lq,[6,4],`${lname(x)} 强平 ${fp(lq)}`]]){
+      if(!(v>0))continue;const y=Math.round(Y(v))+.5;if(y<mT||y>mB)continue;
+      ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotR,y);ctx.stroke();ctx.setLineDash([]);
+      let ty=y-9;while(used.some(u=>Math.abs(u-ty)<15))ty-=15;used.push(ty);
+      ctx.textAlign='right';ctx.fillStyle=col;halo(t,plotR-8,ty)}}
+  // the bank's liquidation price for the whole account
+  {const b=bankLiq();if(b){const y=Math.round(Y(b))+.5;if(y>=mT&&y<=mB){ctx.setLineDash([2,3]);ctx.strokeStyle=K.ink;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotR,y);ctx.stroke();ctx.setLineDash([]);
+    let ty=y-9;while(used.some(u=>Math.abs(u-ty)<15))ty-=15;ctx.textAlign='right';ctx.fillStyle=K.ink;halo(`${acct.rescue?'鸟银爆仓（翻本亏光）':'鸟银爆仓'} ${fp(b)}`,plotR-8,ty)}}}
+  // last price line
+  const lp=A.c[last],lcol=lp>=(isLine?refP:A.o[last])?K.up:K.down,ly=clamp(Y(lp),mT,mB),lx0=clamp(X(last),0,plotR);
+  ctx.setLineDash([4,3]);ctx.strokeStyle=lcol;ctx.beginPath();ctx.moveTo(lx0,Math.round(ly)+.5);ctx.lineTo(plotR,Math.round(ly)+.5);ctx.stroke();ctx.setLineDash([]);
+  if(isLine&&last>=k0&&last<=k1){const x=X(last),y=Y(lp);ctx.fillStyle=K.bg;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.fillStyle=lcol;ctx.beginPath();ctx.arc(x,y,3.2,0,7);ctx.fill()}
+  ctx.restore();
+  // last price tag with time left in the candle
+  const left=Math.max(0,Math.round((A.t[last]+m*MIN-simT())/1000)),hh=Math.floor(left/3600),cd=(hh?hh+':':'')+pad(Math.floor(left/60)%60)+':'+pad(left%60);
+  const ty=clamp(ly,19,xT-19);
+  ctx.fillStyle=lcol;ctx.fillRect(plotR+1,ty-18,AX-2,36);ctx.fillStyle=K.on;ctx.textAlign='center';
+  ctx.font='600 '+FONT;ctx.fillText(fp(lp),plotR+AX/2,ty-8);ctx.font=FONT;ctx.fillText(cd,plotR+AX/2,ty+9);
+  // crosshair, with a value tag for whichever pane the pointer is in
+  if(hover!=null&&hover>=k0&&hover<=k1){
+    const x=Math.round(X(hover))+.5;ctx.setLineDash([3,3]);ctx.strokeStyle=K.cross;
+    ctx.beginPath();ctx.moveTo(x,mT);ctx.lineTo(x,xT);ctx.stroke();
+    let val=null;
+    if(hy!=null){if(hy>=mT&&hy<=mB)val=fp(pT-(hy-mT)/(mB-mT)*(pT-pB));else if(hy>=vT&&hy<=vB)val=fv((vB-hy)/(vB-vT)*vm);else if(sub&&hy>=sT&&hy<=sB)val=sf(sHi-(hy-sT)/(sB-sT)*(sHi-sLo))}
+    if(val!=null){const y=Math.round(hy)+.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotR,y);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=K.tag;ctx.fillRect(plotR+1,y-11,AX-2,22);ctx.fillStyle=K.bg;ctx.textAlign='center';ctx.fillText(val,plotR+AX/2,y)}
+    ctx.setLineDash([]);
+    const tl=ft(A.t[hover],true),tw=ctx.measureText(tl).width+16,tx=clamp(x-tw/2,0,plotR-tw);
+    ctx.fillStyle=K.tag;ctx.fillRect(tx,xT+1,tw,XH-2);ctx.fillStyle=K.bg;ctx.textAlign='center';ctx.fillText(tl,tx+tw/2,xT+XH/2)}
+}
+
+function resize(){const r=fig.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;Hh=r.height;cv.width=Math.round(W*d);cv.height=Math.round(Hh*d);AX0=AX=W<520?64:72;plotR=W-AX;draw()}
+const press=(id,i)=>[...$(id).children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+function setTf(i){tfi=i;aggregate();hover=null;setOff(0);press('tfs',i);readout();table();save()}
+function regen(){seed=(Math.random()*2**31)|0;G=null;generate();setTf(tfi);stats();buildBook();renderBook();
+  if(otype==='limit')$('fPrice').value=fp(C[C.length-1]);$('tgtP').value='';note('fMsg','');updateForm();renderTrade();syncCtl();save()}
+
+$('tfs').innerHTML=TF.map((t,i)=>`<button aria-pressed="${i===tfi}">${t[0]}</button>`).join('');
+[...$('tfs').children].forEach((b,i)=>b.addEventListener('click',()=>setTf(i)));
+$('mainSel').innerHTML=MAINS.map(n=>`<button aria-pressed="${n===mainI}">${n}</button>`).join('');
+[...$('mainSel').children].forEach((b,i)=>b.addEventListener('click',()=>{mainI=MAINS[i];press('mainSel',i);legend();readout();dirty=true;save()}));
+$('subSel').innerHTML=SUBS.map(s=>`<button aria-pressed="${s[0]===subI}">${s[1]}</button>`).join('');
+[...$('subSel').children].forEach((b,i)=>b.addEventListener('click',()=>{subI=SUBS[i][0];press('subSel',i);dirty=true;save()}));
+$('tz').innerHTML=TZS.map(([n,z],i)=>`<option value="${i}"${i===tzi?' selected':''}>${n}${z==='UTC'?'':` (${offLabel(tzOff(Date.now(),z))})`}</option>`).join('');
+$('tz').addEventListener('change',e=>{tzi=+e.target.value;save();readout();table();renderOrders();dirty=true});
+
+/* ---------- trading: modes, order book, account and orders ---------- */
+const SYMRE=/^[A-Z0-9]{2,10}$/;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fq=v=>(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const note=(id,t,err)=>{$(id).textContent=t;$(id).classList.toggle('err',!!err)};
+const press2=(id,k,v)=>[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));
+const sc=saved.coin||{};
+let coin={name:typeof sc.name==='string'&&sc.name.trim()&&sc.name.length<=16?sc.name:'Bird币',sym:SYMRE.test(sc.sym)?sc.sym:'BIRD'};
+let mode=saved.mode==='admin'?'admin':'user',depth=[5,20,50].includes(saved.depth)?saved.depth:20;
+// one game: fixed 100,000 USDT start, Bank of Bird loan (loan) and bad debt (bad), interest accrued to accT, last seen at seen
+const START=100000,LIMIT=1000000,DAYR=0.003,WARN=20000;
+const AK=['usdt','coin','lu','lc','avg','loan','bad','paid','t0','peak','liq','accT','seen','endT'];
+const okAcct=a=>a&&a.v===3&&AK.every(k=>Number.isFinite(a[k]));
+const freshAcct=()=>{const t=Date.now();return{v:3,usdt:START,coin:0,lu:0,lc:0,avg:0,loan:0,bad:0,paid:0,t0:t,peak:START,liq:0,rescue:false,over:false,accT:t,seen:t,endT:0,note:''}};
+const oldOk=okAcct(saved.acct);
+let acct=oldOk?saved.acct:freshAcct();
+let orders=oldOk&&Array.isArray(saved.orders)?saved.orders.filter(o=>o&&Number.isFinite(o.qty)):[],oid=Number.isInteger(saved.oid)?saved.oid:0;
+// isolated-margin positions; admin leverage settings: max leverage, q (maintenance as a share of initial margin), fee, borrow APR
+const okCfg=c=>c&&c.maxLev>=1&&c.maxLev<=500&&c.q>=0.01&&c.q<=0.99&&c.fee>=0&&c.fee<=0.05&&c.ir>=0&&c.ir<=10;
+let cfg=okCfg(saved.cfg)?saved.cfg:{maxLev:3,q:0.5,fee:0.001,ir:0.1},FEE=cfg.fee;
+const okPos=x=>x&&(x.side==='long'||x.side==='short')&&['lev','qty','entry','margin','borrow','t','accT'].every(k=>Number.isFinite(x[k]));
+// house income since the first game: fees, bank interest paid in cash, leverage interest, confiscated margin; bad debt written off on restart
+const okHouse=h=>h&&['fee','bint','lint','liq','badLoss','games'].every(k=>Number.isFinite(h[k]));
+let house=okHouse(saved.house)?saved.house:{fee:0,bint:0,lint:0,liq:0,badLoss:0,games:0};
+let pos=oldOk&&Array.isArray(saved.pos)?saved.pos.filter(okPos):[],mkt=saved.mkt==='lev'?'lev':'spot',pside='long';
+let side='buy',otype='limit',otab='open',book={asks:[],bids:[]},bq=new Map(),prevP=null,dirUp=true;
+const tidy=()=>{for(const k of ['usdt','coin','lu','lc'])acct[k]=Math.max(0,acct[k])};
+
+// synthetic book: levels sit on fixed ticks (about 7 in 10 occupied), each keeps its size between ticks and drifts
+const rg=()=>Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(2*Math.PI*Math.random());
+const lvlOn=k=>(Math.imul(k,2654435761)>>>0)%10<7;
+// level spacing widens with price and volatility (1-2-5 steps of the tick); sizes are about 1,500 USDT a level times the depth multiplier
+let gB=1,bookKey='';
+function buildBook(){
+  const P=C[C.length-1],raw=Math.max(1,P*1e-5*st.vm/TK);
+  if(!(raw>=gB/1.6&&raw<gB*3.2)){const e=10**Math.floor(Math.log10(raw)),f=raw/e;gB=(f<2?1:f<5?2:5)*e}
+  const key=TK+':'+gB+':'+dm;if(key!==bookKey){bookKey=key;bq=new Map()}
+  const u=gB*TK,pt=Math.round(P/u),nq=new Map(),base=1500/P*dm;
+  const mk=(k,i)=>{let q=bq.get(k);q=q===undefined||(q<0.01&&Math.random()<.3)?Math.max(0.01,base*Math.exp(1.1*rg())*(1+i/12)):q*(.92+.16*Math.random());q=Math.round(q*100)/100;nq.set(k,q);return{p:+(k*u).toFixed(DP),q,k}};
+  const lv=dir=>{const out=[];for(let k=pt+dir,n=0;out.length<50&&n<400;k+=dir,n++)if(lvlOn(k)){const L=mk(k,out.length);if(L.q>=0.01)out.push(L)}return out};
+  book={asks:lv(1),bids:lv(-1)};bq=nq;
+}
+// fill against the book level by level, up to an optional limit price; dry runs only estimate
+function walk(sd,qty,lim,dry){
+  const lv=sd==='buy'?book.asks:book.bids;let f=0,c=0;
+  for(const L of lv){if(f>=qty-1e-9)break;if(lim!=null&&(sd==='buy'?L.p>lim+1e-9:L.p<lim-1e-9))break;
+    const q=Math.min(L.q,qty-f);f+=q;c+=q*L.p;if(!dry){L.q=Math.round((L.q-q)*100)/100;bq.set(L.k,L.q)}}
+  if(!dry){book.asks=book.asks.filter(L=>L.q>=0.01);book.bids=book.bids.filter(L=>L.q>=0.01)}
+  return{filled:f,cost:c};
+}
+function settle(o,q,c,fromLock){
+  o.filled+=q;o.cost+=c;
+  if(o.side==='buy'){
+    if(fromLock)acct.lu-=o.price*q;else acct.usdt-=c;
+    const net=q*(1-FEE),held=acct.coin+acct.lc;acct.avg=(acct.avg*held+c)/(held+net);acct.coin+=net;o.fee+=q*FEE;house.fee+=c*FEE;
+  }else{
+    if(fromLock)acct.lc-=q;else acct.coin-=q;
+    acct.usdt+=c*(1-FEE);o.fee+=c*FEE;house.fee+=c*FEE;if(acct.coin+acct.lc<0.005)acct.avg=0;
+  }
+}
+// resting limit orders fill at their price once the traded range since the last tick reaches them
+function matchResting(lo,hi){
+  const hit=[];
+  for(const o of orders){if(o.status!=='open')continue;
+    if(o.side==='buy'?lo<=o.price:hi>=o.price){const r=o.qty-o.filled;settle(o,r,r*o.price,true);o.status='filled';hit.push(o)}}
+  if(!hit.length)return;
+  tidy();save();renderOrders();
+  const o=hit[0];note('fMsg',`限价${o.side==='buy'?'买入':'卖出'}已成交：${fq(o.qty)} ${coin.sym} @ ${fp(o.price)}${hit.length>1?`，另有 ${hit.length-1} 笔`:''}`);
+}
+function market(lo,hi){matchResting(lo,hi);posCheck(lo,hi);bank(lo,hi);renderPos();buildBook();renderBook();renderTrade();if(otype==='market')updateForm()}
+
+/* ---------- Bank of Bird ---------- */
+const debt=()=>acct.loan+acct.bad,credit=()=>Math.max(0,LIMIT-debt());
+const posEq=(lo,hi)=>pos.reduce((a,x)=>a+Math.max(0,eqOf(x,x.side==='long'?lo:hi)),0);
+// assets at the worst prices of the tick: coins and longs at the low, shorts at the high
+const assetsW=(lo,hi)=>acct.usdt+acct.lu+(acct.coin+acct.lc)*lo+posEq(lo,hi);
+const assets=p=>assetsW(p,p),worth=p=>assets(p)-debt();
+const dur=ms=>{const m=Math.floor(ms/MIN),d=Math.floor(m/1440),h=Math.floor(m/60)%24;return d?`${d} 天 ${h} 小时`:h?`${h} 小时 ${m%60} 分`:`${m%60} 分钟`};
+// 0.3% a day on all debt, in at most hourly slices so unpaid interest compounds; paid from available USDT, the rest is added to the debt
+function accrue(to){
+  while(acct.accT<to){const dt=Math.min(to-acct.accT,3600000);acct.accT+=dt;const D=debt();if(D<=0)continue;
+    const it=D*DAYR*dt/86400000,pay=Math.min(acct.usdt,it),rest=it-pay;acct.usdt-=pay;house.bint+=pay;acct.paid+=it;
+    if(rest>0){const f=acct.loan/D;acct.loan+=rest*f;acct.bad+=rest*(1-f)}}
+}
+// forced liquidation: cancel every order, sell all coin at the trigger price, repay; what is still owed becomes bad debt
+function blowUp(pe,ph,why){
+  for(const o of orders)if(o.status==='open')cancel(o.id);
+  const np=pos.length;for(const x of [...pos])closePos(x,x.side==='long'?pe:ph,'bank');
+  const q=acct.coin;
+  if(q>=0.005){const c=q*pe;acct.usdt+=c*(1-FEE);house.fee+=c*FEE;orders.unshift({id:++oid,t:Date.now(),side:'sell',type:'liq',price:pe,qty:q,filled:q,cost:c,fee:c*FEE,status:'filled'})}
+  acct.coin=0;acct.avg=0;
+  let c=acct.usdt;const a=Math.min(c,acct.loan);acct.loan-=a;c-=a;const b=Math.min(c,acct.bad);acct.bad-=b;c-=b;
+  const add=acct.loan;acct.bad+=acct.loan;acct.loan=0;acct.usdt=c;acct.liq++;acct.rescue=true;
+  acct.note=`${why}：${np?`${np} 个逐仓仓位按最差价平掉，`:''}${q>=0.005?`持有的 ${fq(q)} ${coin.sym} 按 ${fp(pe)} 强平，`:''}坏账增加 ${fq(add)} USDT。`;
+  if(credit()<=0)return gameOver();
+  note('bMsg',acct.note+`剩余额度 ${fq(credit())} USDT，可以继续借钱翻本。`,true);
+}
+function gameOver(){
+  for(const o of orders)if(o.status==='open')cancel(o.id);
+  acct.over=true;acct.endT=Date.now();save();showOver(true);
+}
+// checked on every tick with the lowest price since the last one, so a spike counts even if the price snaps back
+function bank(lo,hi){
+  if(acct.over)return;
+  const now=Date.now(),p=C[C.length-1],pe=Math.min(lo,p),ph=Math.max(hi,p),aw=()=>assetsW(pe,ph);
+  accrue(now);
+  if(!acct.rescue){if(debt()>0&&aw()-debt()<=0)blowUp(pe,ph,'鸟银爆仓')}
+  else if(acct.loan>0&&aw()<Math.max(1,acct.loan*0.01))blowUp(pe,ph,'翻本的钱亏光了，再次爆仓');
+  if(acct.over)return;
+  if(acct.rescue&&credit()<=0&&aw()<1)return gameOver();
+  if(acct.rescue&&worth(p)>0){acct.rescue=false;acct.note='翻本成功，净资产回到正数。'}
+  const w=worth(p);if(w>acct.peak)acct.peak=w;
+  acct.seen=now;if(now-lastSave>5000){lastSave=now;save()}
+  banner();
+}
+let lastSave=0;
+function borrow(){
+  const x=Math.floor(num('bAmt')*100+1e-6)/100,cr=credit();
+  if(!(x>=0.01))return note('bMsg','请输入借款金额',true);
+  if(x>cr+1e-6)return note('bMsg',`超出剩余额度：最多还能借 ${fq(cr)} USDT`,true);
+  acct.loan+=x;acct.usdt+=x;$('bAmt').value='';save();renderTrade();updateForm();banner();
+  note('bMsg',`已从鸟银借入 ${fq(x)} USDT，每天利息约 ${fq(debt()*DAYR)} USDT。`);
+}
+function repay(){
+  let x=Math.floor(num('bAmt')*100+1e-6)/100;
+  if(!(x>=0.01))return note('bMsg','请输入还款金额',true);
+  if(debt()<0.005)return note('bMsg','没有欠款',true);
+  x=Math.min(x,debt());
+  if(x>acct.usdt+1e-6)return note('bMsg',`USDT 可用不足：可用 ${fq(acct.usdt)}，需要先卖出持币`,true);
+  acct.usdt-=x;const a=Math.min(x,acct.loan);acct.loan-=a;acct.bad=Math.max(0,acct.bad-(x-a));
+  if(debt()<0.005){acct.loan=0;acct.bad=0}
+  $('bAmt').value='';save();renderTrade();updateForm();banner();
+  note('bMsg',debt()?`已还款 ${fq(x)} USDT，还欠 ${fq(debt())} USDT。`:`已还清全部欠款。`);
+}
+function banner(){
+  const el=$('banner'),p=C[C.length-1],w=worth(p);let cls='',h='';
+  if(acct.over){cls='bad';h=`<span><b>游戏结束</b>：鸟银额度已用完，账户再次爆仓。交易和借款已停用。</span><button class="btn" data-restart>重新开始游戏</button>`}
+  else if(acct.rescue){cls='warn';h=`<span><b>翻本中</b>：已爆仓 ${acct.liq} 次，净资产 ${fq(w)} USDT，坏账 ${fq(acct.bad)}，剩余额度 ${fq(credit())}。${esc(acct.note)}</span>`}
+  else if(pos.some(x=>mRatio(x,p)>=0.8)){const x=pos.reduce((a,b)=>mRatio(b,p)>mRatio(a,p)?b:a);cls='warn';h=`<span><b>强平预警</b>：${lname(x)} 仓位保证金比率 ${Math.min(999,mRatio(x,p)*100).toFixed(1)}%，到 100% 会在 ${fp(liqPx(x))} 被强平。可以追加保证金或平仓。</span>`}
+  else if(w<WARN){cls='warn';h=`<span><b>风险提示</b>：净资产只剩 ${fq(w)} USDT，低于 20,000。净资产 ≤ 0 时鸟银会强平全部持仓。</span>`}
+  el.hidden=!cls;el.className='banner '+cls;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}
+  const off=acct.over;for(const id of ['fGo','bBorrow','bRepay','pGo'])$(id).disabled=off;
+}
+function showOver(on){
+  if(on){const p=C[C.length-1];
+    $('overStats').innerHTML=[['存活时长',dur(acct.endT-acct.t0)],['最高净资产',fq(acct.peak)+' USDT'],['爆仓次数',acct.liq+' 次'],['最终坏账',fq(acct.bad)+' USDT'],['累计利息',fq(acct.paid)+' USDT']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+  $('over').hidden=!on;if(on)$('restart').focus();
+}
+function restart(){if(acct.bad>0)house.badLoss+=acct.bad;house.games++;acct=freshAcct();orders=[];pos=[];note('pMsg','');renderPos();note('bMsg','');note('fMsg','');save();showOver(false);renderOrders();renderTrade();updateForm();banner()}
+
+function renderBook(){
+  const a=book.asks.slice(0,depth),b=book.bids.slice(0,depth);let ca=0,cb=0;
+  const sa=a.map(L=>ca+=L.q),sb=b.map(L=>cb+=L.q),mx=Math.max(ca,cb)||1;
+  const row=(L,cl,cum)=>`<div class="row" data-p="${fp(L.p)}"><span class="${cl}">${fp(L.p)}</span><span>${fq(L.q)}</span><span>${fq(L.p*L.q)}</span><i class="${cl}" style="width:${(cum/mx*100).toFixed(1)}%"></i></div>`;
+  $('asks').innerHTML=a.map((L,i)=>row(L,'d',sa[i])).join('');
+  $('bids').innerHTML=b.map((L,i)=>row(L,'u',sb[i])).join('');
+  const p=C[C.length-1];if(prevP!==null&&p!==prevP)dirUp=p>prevP;prevP=p;$('fPrice').step=TK;
+  $('mid').innerHTML=`<b class="${dirUp?'u':'d'}">${fp(p)} ${dirUp?'↑':'↓'}</b><span>价差 ${a[0]&&b[0]?fp(a[0].p-b[0].p):'—'}</span>`;
+}
+function renderTrade(){
+  const p=C[C.length-1],held=acct.coin+acct.lc,val=assets(p),nw=val-debt(),pnl=nw-START,pc=pnl/START*100,sy=esc(coin.sym);
+  const pl=`<span class="${pnl>=0?'u':'d'}">${pnl>=0?'▲ +':'▼ '}${fq(pnl)} (${pc>=0?'+':''}${pc.toFixed(2)}%)</span>`;
+  const kv=rows=>rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const nws=`<span class="${nw>=0?'':'d'}">${fq(nw)}</span>`,life=dur((acct.over?acct.endT:Date.now())-acct.t0);
+  $('aSum').innerHTML=kv([['净资产 (USDT)',nws],['总盈亏 (对比 100,000)',pl],['总资产 (USDT)',fq(val)],['逐仓权益 (USDT)',fq(posEq(p,p))],['本局已玩',life]]);
+  $('aSpot').innerHTML=kv([['USDT 可用',fq(acct.usdt)],['USDT 冻结',fq(acct.lu)],[sy+' 可用',fq(acct.coin)],[sy+' 冻结',fq(acct.lc)],['持仓均价',acct.avg?fp(acct.avg):'—'],['持币市值 (USDT)',fq(held*p)]]);
+  $('aBank').innerHTML=kv([['剩余额度',fq(credit())],['借款',fq(acct.loan)],['坏账',`<span class="${acct.bad>0?'d':''}">${fq(acct.bad)}</span>`],['每天利息',fq(debt()*DAYR)],['累计利息',fq(acct.paid)],['爆仓次数',acct.liq+' 次']]);
+  const open=orders.filter(o=>o.status==='open').length,done=orders.filter(o=>o.filled>0).length;
+  $('adminView').innerHTML=kv([['用户净资产 (USDT)',nws],['用户总盈亏',pl],['用户总资产',fq(val)],['用户持仓 ('+sy+')',fq(held)],['鸟银借款 / 坏账',fq(acct.loan)+' / '+fq(acct.bad)],['剩余额度',fq(credit())],['逐仓仓位',pos.length+' 个，权益 '+fq(posEq(p,p))],['爆仓次数',acct.liq+' 次'+(acct.over?'（已结束）':acct.rescue?'（翻本中）':'')],['本局已玩',life],['当前委托 / 有成交',open+' / '+done]]);
+  $('fAvail').textContent=side==='buy'?fq(acct.usdt)+' USDT':fq(acct.coin)+' '+coin.sym;
+}
+/* ---------- isolated-margin leverage (逐仓) ---------- */
+// maintenance margin rate = q / leverage, so a position is liquidated once it has lost (1 - q) of its margin
+const mmrOf=x=>cfg.q/x.lev;
+const upnl=(x,p)=>x.side==='long'?x.qty*(p-x.entry):x.qty*(x.entry-p);
+const eqOf=(x,p)=>x.margin+upnl(x,p);
+const liqPx=x=>{const m=mmrOf(x);return x.side==='long'?Math.max(0,(x.qty*x.entry-x.margin)/(x.qty*(1-m))):(x.margin+x.qty*x.entry)/(x.qty*(1+m))};
+const mRatio=(x,p)=>{const e=eqOf(x,p);return e<=0?Infinity:mmrOf(x)*x.qty*p/e};
+const lname=x=>(x.side==='long'?'多':'空')+' '+x.lev+'×';
+const keepOrders=()=>{orders=orders.filter((o,i)=>o.status==='open'||i<300)};
+function openPos(){
+  if(acct.over)return;
+  const L=clamp(Math.round(+$('levIn').value),1,cfg.maxLev),M=Math.floor(num('pMargin')*100+1e-6)/100,sd=pside==='long'?'buy':'sell';
+  if(!(M>=1))return note('pMsg','保证金最少 1 USDT',true);
+  const top=sd==='buy'?book.asks[0]:book.bids[0];if(!top)return note('pMsg','盘口没有挂单',true);
+  const q=Math.floor(M*L/top.p*100)/100;if(q<0.01)return note('pMsg','仓位太小，最少 0.01 '+coin.sym,true);
+  const est=walk(sd,q,null,true),need=est.cost/L+est.cost*FEE;
+  if(need>acct.usdt+1e-9)return note('pMsg',`USDT 不足：保证金加手续费需要 ${fq(need)}，可用 ${fq(acct.usdt)}`,true);
+  const r=walk(sd,q,null,false);if(r.filled<0.005)return note('pMsg','盘口没有成交',true);
+  const entry=r.cost/r.filled,m=r.cost/L,f=r.cost*FEE,t=Date.now();
+  acct.usdt-=m+f;tidy();house.fee+=f;
+  const x={id:++oid,side:pside,lev:L,qty:r.filled,entry,margin:m,borrow:r.cost-m,t,accT:t};pos.push(x);
+  orders.unshift({id:++oid,t,side:sd,type:'po',lbl:'开'+lname(x),price:null,qty:r.filled,filled:r.filled,cost:r.cost,fee:f,fu:1,status:'filled'});keepOrders();
+  save();renderPos();renderOrders();renderBook();renderTrade();updatePForm();banner();
+  note('pMsg',`开${lname(x)}：${fq(r.filled)} ${coin.sym} @ ${fp(entry)}，保证金 ${fq(m)}，强平价 ${fp(liqPx(x))}${r.filled<q-1e-9?'（盘口深度不足，只成交了一部分）':''}`);
+}
+// close at a given price (liquidations) or at market against the book; returns the realised result after fees
+function closePos(x,px,why){
+  const sd=x.side==='long'?'sell':'buy';let cost;
+  if(px==null){const lv=sd==='buy'?book.asks:book.bids,lastP=lv.length?lv[lv.length-1].p:C[C.length-1],r=walk(sd,x.qty,null,false);cost=r.cost+(x.qty-r.filled)*lastP;px=cost/x.qty}
+  else cost=x.qty*px;
+  const liq=why==='liq',f=liq?0:cost*FEE,back=liq?0:Math.max(0,x.margin+upnl(x,px)-f);
+  house.fee+=f;if(liq)house.liq+=Math.max(0,eqOf(x,px));
+  acct.usdt+=back;pos=pos.filter(y=>y!==x);
+  orders.unshift({id:++oid,t:Date.now(),side:sd,type:'pc',lbl:(liq?'逐仓强平 ':why==='bank'?'鸟银强平 ':'平')+lname(x),price:why?px:null,qty:x.qty,filled:x.qty,cost,fee:f,fu:1,pnl:back-x.margin,status:'filled'});keepOrders();
+  return back-x.margin;
+}
+// every tick: interest on the borrowed part comes out of the margin, then the tick's low (longs) or high (shorts) is checked against the liquidation price
+function posCheck(lo,hi){
+  if(!pos.length||acct.over)return;
+  const p=C[C.length-1],now=Date.now(),l=Math.min(lo,p),h=Math.max(hi,p),hit=[];
+  for(const x of [...pos]){
+    const dt=now-x.accT;if(dt>0){const it=x.borrow*cfg.ir*dt/(365*86400000);x.margin-=it;house.lint+=it;x.accT=now}
+    const lp=liqPx(x);if(x.side==='long'?l<=lp:h>=lp){hit.push([x,lp]);closePos(x,lp,'liq')}
+  }
+  if(!hit.length)return;
+  const [x,lp]=hit[0];
+  note('pMsg',`逐仓强平：${lname(x)} 仓位在 ${fp(lp)} 被强平，保证金 ${fq(Math.max(0,x.margin))} USDT 归零${hit.length>1?`，另有 ${hit.length-1} 个仓位被强平`:''}。`,true);
+  note('posMsg',$('pMsg').textContent,true);
+  save();renderOrders();renderTrade();
+}
+function addMargin(id){
+  const x=pos.find(y=>y.id===id);if(!x||acct.over)return;const a=Math.floor(num('addAmt')*100+1e-6)/100;
+  if(!(a>=0.01))return note('posMsg','先在上面填写追加金额',true);
+  if(a>acct.usdt+1e-9)return note('posMsg',`USDT 可用不足：可用 ${fq(acct.usdt)}`,true);
+  const l0=liqPx(x);acct.usdt-=a;x.margin+=a;save();renderPos();renderTrade();updatePForm();
+  note('posMsg',`已给 ${lname(x)} 仓位追加 ${fq(a)} USDT 保证金，强平价 ${fp(l0)} → ${fp(liqPx(x))}`);
+}
+function closeOne(id){
+  const x=pos.find(y=>y.id===id);if(!x||acct.over)return;const r=closePos(x);
+  save();renderPos();renderOrders();renderBook();renderTrade();updatePForm();banner();
+  note('posMsg',`已市价平仓 ${lname(x)}，盈亏 ${r>=0?'+':''}${fq(r)} USDT（含手续费）`,r<0);
+}
+let posKey='';
+function renderPos(){
+  const p=C[C.length-1],sy=esc(coin.sym),key=pos.map(x=>x.id).join(',');
+  $('ordTab').children[0].textContent=`当前仓位 (${pos.length})`;
+  // rows are rebuilt only when positions come or go, so the buttons stay clickable while numbers update
+  if(key!==posKey){posKey=key;
+    $('posBody').innerHTML=pos.map(x=>`<tr data-id="${x.id}"><td data-l="方向" class="${x.side==='long'?'u':'d'}">${x.side==='long'?'多':'空'}</td><td data-l="杠杆">${x.lev}×</td><td data-l="数量">${fq(x.qty)} ${sy}</td><td data-l="开仓价">${fp(x.entry)}</td><td data-l="最新价"></td><td data-l="保证金"></td><td data-l="未实现盈亏"></td><td data-l="保证金比率"></td><td data-l="强平价"></td><td><button class="btn" data-add="${x.id}">追加保证金</button><button class="btn" data-close="${x.id}">市价平仓</button></td></tr>`).join('')||'<tr><td colspan="10">没有持仓</td></tr>'}
+  for(const tr of $('posBody').querySelectorAll('tr[data-id]')){const x=pos.find(y=>y.id===+tr.dataset.id);if(!x)continue;
+    const c=tr.children,u=upnl(x,p),roe=u/x.margin*100,r=mRatio(x,p);
+    c[4].textContent=fp(p);c[5].textContent=fq(x.margin);
+    c[6].textContent=`${u>=0?'+':''}${fq(u)} (${roe>=0?'+':''}${roe.toFixed(1)}%)`;c[6].className=u>=0?'u':'d';
+    c[7].textContent=isFinite(r)?(r*100).toFixed(1)+'%':'—';c[7].className=r>=0.8?'hot':'';
+    c[8].textContent=liqPx(x)>0?fp(liqPx(x)):'不会强平'}
+}
+function setMkt(k){mkt=k;press2('mktSel','k',k);$('spotForm').hidden=k!=='spot';$('levForm').hidden=k!=='lev';if(k==='lev')updatePForm();save()}
+function setPSide(s){pside=s;$('pSide').dataset.v=s;press2('pSide','p',s);$('pGo').className='go '+(s==='long'?'buy':'sell');updatePForm()}
+const liqDist=L=>(1-(1-1/L)/(1-cfg.q/L))*100;
+function updatePForm(){
+  const L=clamp(Math.round(+$('levIn').value),1,cfg.maxLev),M=num('pMargin'),top=pside==='long'?book.asks[0]:book.bids[0],ref=top?top.p:C[C.length-1],m=cfg.q/L;
+  $('levOut').textContent=L+'×';press2('levQ','l',String(L));
+  const lp=pside==='long'?ref*(1-1/L)/(1-m):ref*(1+1/L)/(1+m),dist=Math.abs(lp/ref-1)*100;
+  $('pNot').textContent=M>0?`${fq(M*L)} USDT ≈ ${fq(M*L/ref)} ${coin.sym}`:'—';
+  $('pFee').textContent=M>0?fq(M*L*FEE)+' USDT':'—';
+  $('pLiq').textContent=lp>0?`${fp(lp)}（反向 ${dist.toFixed(dist<1?2:1)}%）`:'不会强平';
+  $('pAvail').textContent=fq(acct.usdt)+' USDT';
+  $('pGo').textContent=(pside==='long'?'开多 ':'开空 ')+coin.sym+' '+L+'×';
+}
+function syncCfg(){
+  $('cMax').value=cfg.maxLev;$('cQ').value=+(cfg.q*100).toFixed(2);$('cFee').value=+(cfg.fee*100).toFixed(4);$('cIr').value=+(cfg.ir*100).toFixed(2);
+  const li=$('levIn');li.max=cfg.maxLev;if(+li.value>cfg.maxLev)li.value=cfg.maxLev;
+  const cand=[1,2,3,5,10,20,50,100,125,200,300,500].filter(c=>c<cfg.maxLev),pick=[...new Set([1,cand[Math.floor(cand.length/3)],cand[Math.floor(cand.length*2/3)],cfg.maxLev].filter(Boolean))];
+  $('levQ').innerHTML=pick.map(v=>`<button data-l="${v}">${v}×</button>`).join('');
+  const ex=[...new Set([3,10,100,cfg.maxLev].filter(v=>v>1&&v<=cfg.maxLev))];
+  $('cInfo').textContent='按当前设置，多单反向'+ex.map(v=>` ${v}× 跌 ${liqDist(v).toFixed(liqDist(v)<1?2:1)}%`).join('、')+' 强平（空单相近）。';
+  updatePForm();
+}
+/* ---------- house (庄家) view ---------- */
+// the price at which the bank would liquidate the player: net worth reaches 0, or in 翻本 mode assets fall under 1% of the loan
+function bankLiq(){
+  if(acct.over||(acct.rescue?acct.loan<=0:debt()<=0))return null;
+  const p=C[C.length-1],f=acct.rescue?(x=>assets(x)-Math.max(1,acct.loan*0.01)):(x=>worth(x));
+  if(f(p)<=0)return p;
+  const up=f(p*1.01)<f(p);// short-heavy accounts lose as the price rises
+  let a=p,b=up?p*100:0;if(f(b)>0)return null;
+  for(let i=0;i<60;i++){const m=(a+b)/2;if(f(m)>0)a=m;else b=m}
+  return b;
+}
+function targets(){
+  const out=pos.map(x=>({k:'p'+x.id,name:'逐仓 '+lname(x),size:`${fq(x.qty)} ${coin.sym}`,price:liqPx(x),what:`没收剩余保证金，玩家亏掉 ${fq(Math.max(0,x.margin))}`}));
+  const b=bankLiq();
+  if(b)out.push({k:'bank',name:acct.rescue?'鸟银爆仓线（翻本亏光）':'鸟银爆仓线',size:`欠款 ${fq(debt())}`,price:b,what:'撤单、强平全部持仓，还不清的记坏账'+(credit()<=0?'；额度已满，会直接结束游戏':'')});
+  return out.filter(t=>t.price>0);
+}
+const hNote=(t,err)=>note('hMsg',t,err);
+function doSpike(v){if(cur.k+1<=PTS-SPK.length){const e={j:cur.j,t:'spk',k:cur.k+1,v};addEv(e);spike(e)}else addEv({j:cur.j+1,t:'spk',k:1,v})}
+// spike 0.5% past the line so the tick's low or high is sure to cross it
+function spikeTo(target,name){
+  const p=C[C.length-1],v=target<p?target*0.995/p-1:target*1.005/p-1;
+  if(v<-0.9||v>5)return hNote('这条线离现价太远：插针最多向下 90%、向上 500%，可以先用拉盘或砸盘把价格带过去。',true);
+  doSpike(v);hNote(`向${v<0?'下':'上'}插针 ${(Math.abs(v)*100).toFixed(2)}%，扎到 ${name} ${fp(target)} 之外，几秒内出现。`);
+}
+let hKey='';
+function renderHouse(){
+  if(mode!=='admin')return;
+  const p=C[C.length-1],nw=worth(p),bad=house.badLoss+acct.bad,inc=house.fee+house.bint+house.lint+house.liq,net=inc-bad;
+  const kv=rows=>rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const sg=v=>`<span class="${v>=0?'u':'d'}">${v>=0?'+':''}${fq(v)}</span>`;
+  $('hSum').innerHTML=kv([['庄家净收入',sg(net)],['手续费',fq(house.fee)],['鸟银利息（已收现金）',fq(house.bint)],['杠杆借款利息',fq(house.lint)],['强平没收保证金',fq(house.liq)],['坏账亏损',`<span class="${bad>0?'d':''}">${fq(bad)}</span>`],['玩家本局盈亏',sg(nw-START)],['第几局',(house.games+1)+' 局']]);
+  const ts=targets(),key=ts.map(t=>t.k).join(',');
+  if(key!==hKey){hKey=key;
+    $('hBody').innerHTML=ts.map(t=>`<tr data-k="${t.k}"><td data-l="对象">${t.name}</td><td data-l="规模">${t.size}</td><td data-l="触发价"></td><td data-l="距现价"></td><td data-l="会发生什么">${t.what}</td><td><button class="btn" data-sp="${t.k}">插针到这里</button></td></tr>`).join('')||'<tr><td colspan="6">玩家现在没有会被强平的仓位或欠款。</td></tr>'}
+  for(const tr of $('hBody').querySelectorAll('tr[data-k]')){const t=ts.find(x=>x.k===tr.dataset.k);if(!t)continue;const d=(t.price/p-1)*100;
+    tr.children[2].textContent=fp(t.price);tr.children[3].textContent=`${d>=0?'+':''}${d.toFixed(Math.abs(d)<1?2:1)}%`;tr.children[3].className=d<0?'d':'u';
+    if(tr.children[4].textContent!==t.what)tr.children[4].textContent=t.what}
+  $('hNear').disabled=!ts.length;
+}
+// q changes move every liquidation price at once; list what would be liquidated on the spot
+function liqWithQ(x,q){const m=q/x.lev;return x.side==='long'?Math.max(0,(x.qty*x.entry-x.margin)/(x.qty*(1-m))):(x.margin+x.qty*x.entry)/(x.qty*(1+m))}
+function cfgPreview(){
+  const q=num('cQ')/100,p=C[C.length-1];if(!(q>=0.01&&q<=0.99)){$('cPrev').textContent='';return[]}
+  const hit=pos.filter(x=>x.side==='long'?p<=liqWithQ(x,q):p>=liqWithQ(x,q));
+  $('cPrev').textContent=hit.length?`按这个 q 保存，会当场强平 ${hit.length} 个仓位：${hit.map(x=>`${lname(x)}（强平价 ${fp(liqPx(x))} → ${fp(liqWithQ(x,q))}，保证金 ${fq(x.margin)}）`).join('；')}。`:pos.length?`按这个 q 保存，${pos.length>1?`${pos.length} 个仓位都`:'这个仓位'}不会当场强平。`:'';
+  return hit;
+}
+const stName=o=>o.pnl!=null?`已成交，盈亏 ${o.pnl>=0?'+':''}${fq(o.pnl)}`:o.status==='open'?(o.filled>0?'部分成交':'未成交'):o.status==='filled'?'已成交':o.filled>0?'部分成交，余量已撤':'已撤销';
+function ftS(t){const d=new Date(t+tzOff(t)*MIN);return`${pad(d.getUTCMonth()+1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`}
+function renderOrders(){
+  const nOpen=orders.filter(o=>o.status==='open').length,list=orders.filter(o=>otab==='open'?o.status==='open':o.status!=='open'),sy=esc(coin.sym);
+  $('ordTab').children[0].textContent=`当前仓位 (${pos.length})`;$('ordTab').children[1].textContent=`当前委托 (${nOpen})`;
+  $('posWrap').hidden=otab!=='pos';$('ordWrap').hidden=otab==='pos';
+  $('ordBody').innerHTML=list.map(o=>{const b=o.side==='buy';
+    return`<tr><td data-l="时间">${ftS(o.t)}</td><td data-l="方向" class="${b?'u':'d'}">${b?'买入':'卖出'}</td><td data-l="类型">${o.lbl||(o.type==='limit'?'限价':o.type==='liq'?'鸟银强平':'市价')}</td><td data-l="委托价">${o.price?fp(o.price):'市价'}</td><td data-l="数量">${fq(o.qty)}</td><td data-l="已成交">${fq(o.filled)}</td><td data-l="成交均价">${o.filled?fp(o.cost/o.filled):'—'}</td><td data-l="手续费">${o.fee?o.fee.toFixed(4)+' '+(b&&!o.fu?sy:'USDT'):'—'}</td><td data-l="状态">${stName(o)}</td><td>${o.status==='open'?`<button class="btn" data-c="${o.id}">撤单</button>`:''}</td></tr>`}).join('');
+  $('ordEmpty').hidden=otab==='pos'||list.length>0;
+  $('ordEmpty').textContent=otab==='open'?'没有未成交的委托':'还没有历史委托';
+}
+function cancel(id){
+  const o=orders.find(x=>x.id===id);if(!o||o.status!=='open')return;const r=o.qty-o.filled;
+  if(o.side==='buy'){acct.lu-=o.price*r;acct.usdt+=o.price*r}else{acct.lc-=r;acct.coin+=r}
+  o.status='canceled';tidy();save();renderOrders();renderTrade();updateForm();
+}
+function updateForm(){
+  const q=num('fQty'),p=num('fPrice');let t='—';
+  if(q>0){if(otype==='limit'){if(p>0)t=fq(p*q)+' USDT'}else{const r=walk(side,q,null,true);t='≈ '+fq(r.cost)+' USDT'+(r.filled<q-1e-9?'（超出盘口）':'')}}
+  $('fTotal').textContent=t;
+  $('fAvail').textContent=side==='buy'?fq(acct.usdt)+' USDT':fq(acct.coin)+' '+coin.sym;
+  $('fGo').textContent=(side==='buy'?'买入 ':'卖出 ')+coin.sym;
+}
+function setSide(s){side=s;$('sideSel').dataset.v=s;press2('sideSel','s',s);$('fGo').className='go '+s;updateForm()}
+function setType(t){otype=t;press2('typeSel','t',t);const pi=$('fPrice');pi.disabled=t==='market';
+  if(t==='market'){pi.value='';pi.placeholder='按盘口最优价成交'}else{pi.placeholder='';if(!pi.value)pi.value=fp(C[C.length-1])}updateForm()}
+function setMode(m){mode=m;$('userPane').hidden=m!=='user';$('adminPane').hidden=m!=='admin';press2('modeSel','m',m);if(m==='admin'){syncCtl();hKey='';renderHouse()}save()}
+function applyName(){
+  document.querySelectorAll('[data-nm]').forEach(e=>e.textContent=coin.name);
+  document.querySelectorAll('[data-sym]').forEach(e=>e.textContent=coin.sym);
+  document.title=coin.name+' K线';
+  cv.setAttribute('aria-label',`${coin.name} K线图，含主图指标、成交量和副图指标。方向键逐根查看，加号减号缩放。`);
+  $('nmIn').value=coin.name;$('symIn').value=coin.sym;
+  updateForm();renderOrders();renderTrade();
+}
+function placeOrder(){
+  const q=Math.floor(num('fQty')*100+1e-6)/100,p=otype==='limit'?+(Math.round(num('fPrice')/TK)*TK).toFixed(DP):null;
+  if(!(q>=0.01))return note('fMsg','请输入数量，最少 0.01',true);
+  if(otype==='limit'&&!(p>0))return note('fMsg','请输入有效的价格',true);
+  if(side==='buy'){const need=otype==='limit'?p*q:walk('buy',q,null,true).cost;
+    if(need>acct.usdt+1e-9)return note('fMsg',`USDT 不足：需要 ${fq(need)}，可用 ${fq(acct.usdt)}`,true)}
+  else if(q>acct.coin+1e-9)return note('fMsg',`${coin.sym} 不足：可用 ${fq(acct.coin)}`,true);
+  const o={id:++oid,t:Date.now(),side,type:otype,price:p,qty:q,filled:0,cost:0,fee:0,status:'open'};
+  const r=walk(side,q,p,false);if(r.filled>0)settle(o,r.filled,r.cost,false);
+  const left=q-o.filled;let m;
+  if(left<0.005){o.status='filled';m=`${side==='buy'?'买入':'卖出'}成交 ${fq(o.filled)} ${coin.sym}，均价 ${fp(o.cost/o.filled)}`}
+  else if(otype==='market'){o.status='canceled';m=`盘口深度不足：成交 ${fq(o.filled)}，剩余 ${fq(left)} 已撤销`}
+  else{if(side==='buy'){acct.usdt-=p*left;acct.lu+=p*left}else{acct.coin-=left;acct.lc+=left}
+    m=(o.filled?`已成交 ${fq(o.filled)}，`:'')+`限价单已挂出：${fq(left)} ${coin.sym} @ ${fp(p)}`}
+  tidy();orders.unshift(o);orders=orders.filter((x,i)=>x.status==='open'||i<300);
+  note('fMsg',m);save();renderOrders();renderBook();renderTrade();updateForm();
+}
+
+[...$('modeSel').children].forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+[...$('sideSel').children].forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.s)));
+[...$('typeSel').children].forEach(b=>b.addEventListener('click',()=>setType(b.dataset.t)));
+[...$('ordTab').children].forEach(b=>b.addEventListener('click',()=>{otab=b.dataset.o;press2('ordTab','o',otab);renderOrders()}));
+$('depthSel').innerHTML=[5,20,50].map(n=>`<button data-d="${n}" aria-label="${n} 档">${n}笔</button>`).join('');
+[...$('depthSel').children].forEach(b=>b.addEventListener('click',()=>{depth=+b.dataset.d;press2('depthSel','d',b.dataset.d);renderBook();save()}));
+$('fQty').addEventListener('input',updateForm);$('fPrice').addEventListener('input',updateForm);
+$('fGo').addEventListener('click',placeOrder);
+$('pct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=parseInt(b.textContent)/100;let q;
+  if(side==='sell')q=acct.coin*f;
+  else{const p=otype==='limit'?num('fPrice'):book.asks[0]&&book.asks[0].p;if(!(p>0))return note('fMsg','先填写价格',true);q=acct.usdt*f/p*(otype==='market'?0.995:1)}
+  $('fQty').value=(Math.floor(q*100+1e-6)/100).toFixed(2);updateForm()});
+$('bookCard').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r||mode!=='user')return;setType('limit');$('fPrice').value=r.dataset.p;updateForm()});
+$('ordBody').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)cancel(+b.dataset.c)});
+$('mktSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMkt(b.dataset.k)});
+$('pSide').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPSide(b.dataset.p)});
+$('levIn').addEventListener('input',updatePForm);$('pMargin').addEventListener('input',updatePForm);
+$('levQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('levIn').value=b.dataset.l;updatePForm()});
+$('pPct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=+$('levIn').value,f=parseInt(b.textContent)/100;
+  $('pMargin').value=(Math.floor(acct.usdt*f/(1+L*FEE)*0.998*100)/100).toFixed(2);updatePForm()});
+$('pGo').addEventListener('click',openPos);
+$('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;const t=targets().find(x=>x.k===b.dataset.sp);if(t)spikeTo(t.price,t.name)});
+$('hNear').addEventListener('click',()=>{const p=C[C.length-1],ts=targets();if(!ts.length)return hNote('玩家现在没有会被强平的仓位或欠款。');const t=ts.reduce((a,b)=>Math.abs(b.price/p-1)<Math.abs(a.price/p-1)?b:a);spikeTo(t.price,t.name)});
+$('cQ').addEventListener('input',cfgPreview);
+let cfgArm='';
+$('posBody').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-close]');if(a)addMargin(+a.dataset.add);if(c)closeOne(+c.dataset.close)});
+$('cfgForm').addEventListener('submit',e=>{e.preventDefault();
+  const mx=Math.round(num('cMax')),q=num('cQ')/100,fee=num('cFee')/100,ir=num('cIr')/100,n={maxLev:mx,q,fee,ir};
+  if(!okCfg(n))return note('cMsg','请检查：最大杠杆 1–500 倍，q 1%–99%，手续费 0%–5%，年化 0%–1000%',true);
+  const hit=cfgPreview(),sig=JSON.stringify(n);
+  if(hit.length&&cfgArm!==sig){cfgArm=sig;return note('cMsg',`保存后会当场强平 ${hit.length} 个仓位。再点一次「保存」确认。`,true)}
+  cfgArm='';
+  cfg=n;FEE=fee;save();syncCfg();renderPos();cfgPreview();
+  note('cMsg',`已保存：最大 ${mx}×，q ${+(q*100).toFixed(2)}%，手续费 ${+(fee*100).toFixed(4)}%，杠杆借款年化 ${+(ir*100).toFixed(2)}%。${pos.length?`现有 ${pos.length} 个仓位的强平价已按新的 q 重新计算，下一跳按新强平价检查。`:''}`)});
+$('bBorrow').addEventListener('click',borrow);$('bRepay').addEventListener('click',repay);
+$('bMax').addEventListener('click',()=>{$('bAmt').value=(Math.floor(credit()*100)/100).toFixed(2)});
+$('bAll').addEventListener('click',()=>{$('bAmt').value=(Math.ceil(debt()*100)/100).toFixed(2)});
+$('restart').addEventListener('click',restart);
+$('overHide').addEventListener('click',()=>showOver(false));
+$('banner').addEventListener('click',e=>{if(e.target.closest('[data-restart]'))restart()});
+$('resetAcct').addEventListener('click',()=>{restart();note('rMsg','用户账户已重置为 100,000 USDT，新的一局开始了。')});
+$('nameForm').addEventListener('submit',e=>{e.preventDefault();const n=$('nmIn').value.trim(),s=$('symIn').value.trim().toUpperCase();
+  if(!n||n.length>16)return note('nmMsg','名称需要 1 到 16 个字',true);
+  if(!SYMRE.test(s))return note('nmMsg','代码需要 2 到 10 位字母或数字',true);
+  coin={name:n,sym:s};applyName();save();note('nmMsg',`已保存：${n}，交易对 ${s} / USDT`)});
+/* ---------- admin market controls: each change is an event on the 10-second grid, replayed on every visit ---------- */
+const vmTo=v=>+(0.2*100**(v/100)).toPrecision(2),vmFrom=x=>Math.round(100*Math.log(x/0.2)/Math.log(100));
+const dmTo=v=>+(0.1*1000**(v/100)).toPrecision(2),dmFrom=x=>Math.round(100*Math.log(x/0.1)/Math.log(1000));
+const fx=x=>(x<10?x.toFixed(x<1?2:1):x.toFixed(0))+'×';
+const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600);return(h?h+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
+let spd='up';
+function addEv(e){ev.push(e);if(!evAt.has(e.j))evAt.set(e.j,[]);evAt.get(e.j).push(e);save()}
+// what the controls are set to: the live state plus any change still waiting for the next step
+function setting(){const s={vm:st.vm,jf:st.jf,js:st.js,tgt:st.tgt?{lp:st.tgt.lp,n:st.tgt.n,wait:false}:null};
+  for(const e of ev)if(e.j>cur.j){if(e.t==='vol')s.vm=e.v;else if(e.t==='jmp'){s.jf=e.f;s.js=e.s}else if(e.t==='tgt')s.tgt={lp:Math.log(e.p),n:e.n,wait:true};else if(e.t==='tgtx')s.tgt=null}
+  return s}
+function showOut(){
+  $('vmOut').textContent=fx(vmTo(+$('vmIn').value));
+  const jf=$('jfIn').value*0.5;$('jfOut').textContent=jf?`${fx(jf)}，约每天 ${(0.0004*1440*jf).toFixed(1)} 次`:'关闭';
+  $('jsOut').textContent=`${fx($('jsIn').value*0.5)}，每次 ${(1.2*$('jsIn').value*0.5).toFixed(1)}%–${(4.7*$('jsIn').value*0.5).toFixed(1)}%`;
+  $('dmOut').textContent=fx(dmTo(+$('dmIn').value));
+}
+function syncCtl(){const s=setting();
+  $('vmIn').value=vmFrom(s.vm);$('jfIn').value=Math.round(s.jf*2);$('jsIn').value=Math.round(s.js*2);$('dmIn').value=dmFrom(dm);
+  press2('vmPre','v',String(s.vm));press2('spDir','d',spd);
+  if(!$('tgtP').value)$('tgtP').value=fp(C[C.length-1]);
+  showOut();renderCtl()}
+function renderCtl(){const s=setting(),p=C[C.length-1];
+  $('ctlState').textContent=`当前 ${fp(p)} · 波动率 ${fx(st.vm)}`;
+  if(s.tgt){const tp=Math.exp(s.tgt.lp),up=tp>=p,left=s.tgt.wait?s.tgt.n*10:(s.tgt.n-1)*10+(PTS-cur.k);
+    $('tgtS').textContent=`${s.tgt.wait?'即将开始':'进行中'}：${up?'拉':'砸'}向 ${fp(tp)}（${up?'+':''}${((tp/p-1)*100).toFixed(1)}%），还剩 ${mmss(left)}`}
+  else $('tgtS').textContent='没有进行中的拉盘或砸盘。到达目标价后，价格会以新价位为中心继续波动。'}
+const ctlNote=(t,err)=>note('ctlMsg',t,err);
+function setVol(v){addEv({j:cur.j+1,t:'vol',v});press2('vmPre','v',String(v));renderCtl();ctlNote(`波动率改为 ${fx(v)}，10 秒内生效。`)}
+$('vmPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;$('vmIn').value=vmFrom(v);showOut();setVol(v)});
+for(const id of ['vmIn','jfIn','jsIn','dmIn'])$(id).addEventListener('input',showOut);
+$('vmIn').addEventListener('change',()=>setVol(vmTo(+$('vmIn').value)));
+const setJmp=()=>{const f=$('jfIn').value*0.5,s=$('jsIn').value*0.5;addEv({j:cur.j+1,t:'jmp',f,s});ctlNote(f?`跳空改为频率 ${fx(f)}、幅度 ${fx(s)}。`:'跳空已关闭。')};
+$('jfIn').addEventListener('change',setJmp);$('jsIn').addEventListener('change',setJmp);
+$('dmIn').addEventListener('change',()=>{dm=dmTo(+$('dmIn').value);save();buildBook();renderBook();updateForm();ctlNote(`盘口挂单量改为 ${fx(dm)}。`)});
+$('tgtQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tgtP').value=fp(C[C.length-1]*(1+ +b.dataset.x))});
+$('tgtGo').addEventListener('click',()=>{const p=num('tgtP'),m=Math.round(num('tgtM'));
+  if(!(p>=1e-6&&p<=1e7))return ctlNote('目标价需要在 0.000001 到 10,000,000 之间',true);
+  if(!(m>=1&&m<=10080))return ctlNote('用时需要在 1 到 10080 分钟（7 天）之间',true);
+  addEv({j:cur.j+1,t:'tgt',p,n:m*SPM});renderCtl();ctlNote(`开始${p>=C[C.length-1]?'拉盘':'砸盘'}：${m} 分钟内走到 ${fp(p)}。`)});
+$('tgtX').addEventListener('click',()=>{if(!setting().tgt)return ctlNote('现在没有进行中的拉盘或砸盘。');addEv({j:cur.j+1,t:'tgtx'});renderCtl();ctlNote('已停止，价格从当前位置继续随机波动。')});
+$('spDir').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;spd=b.dataset.d;press2('spDir','d',spd)});
+$('spQ').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('spPct').value=parseInt(b.textContent)});
+$('spGo').addEventListener('click',()=>{const a=num('spPct')/100,mx=spd==='up'?5:0.9;
+  if(!(a>=0.001&&a<=mx))return ctlNote(spd==='up'?'向上插针幅度需要在 0.1% 到 500% 之间':'向下插针幅度需要在 0.1% 到 90% 之间',true);
+  const v=spd==='up'?a:-a;
+  // bend the seconds of the current step that are still to come, or the next step if too few are left
+  doSpike(v);
+  ctlNote(`${spd==='up'?'向上':'向下'}插针 ${(a*100).toFixed(1)}%，几秒内出现。`)});
+
+function initTrade(){
+  applyName();setMode(mode);setSide('buy');setType('limit');press2('ordTab','o',otab);press2('depthSel','d',String(depth));
+  buildBook();
+  // time away: resting orders fill and the bank checks against the full range the market covered meanwhile
+  if(!acct.over){let lo=Infinity,hi=-Infinity;const s=acct.seen-MIN;
+    for(let i=T.length-1;i>=0&&T[i]>=s;i--){if(L[i]<lo)lo=L[i];if(H[i]>hi)hi=H[i]}
+    if(lo<Infinity)matchResting(lo,hi);posCheck(lo,hi);bank(lo,hi)}
+  setMkt(mkt);setPSide('long');syncCfg();renderBook();renderTrade();renderOrders();renderPos();banner();showOver(acct.over);
+}
+const syncPlay=()=>{$('play').textContent=playing?'暂停':'继续';$('play').setAttribute('aria-pressed',playing)};
+$('play').addEventListener('click',()=>{playing=!playing;syncPlay()});
+$('hollow').addEventListener('change',e=>{hollow=e.target.checked;dirty=true});
+$('regen').addEventListener('click',regen);
+$('latest').addEventListener('click',()=>{setOff(0);hover=null;readout()});
+$('zi').addEventListener('click',()=>zoomAt(plotR,1.25));
+$('zo').addEventListener('click',()=>zoomAt(plotR,0.8));
+$('det').addEventListener('toggle',table);
+
+const ptr=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,off,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{
+  const [px,py]=ptr(e);
+  if(drag){const dx=e.clientX-drag.x;if(Math.abs(dx)>4&&!drag.moved){drag.moved=true;cv.classList.add('grab');hover=null;readout()}
+    if(drag.moved){setOff(drag.off+dx/vw);return}}
+  if(e.pointerType==='mouse')setHover(px,py);
+});
+const endDrag=e=>{if(drag&&!drag.moved&&e.type==='pointerup'){const [px,py]=ptr(e);setHover(px,py)}drag=null;cv.classList.remove('grab')};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!drag){hover=null;hy=null;readout();dirty=true}});
+/* a plain wheel scrolls the page and Ctrl + wheel stays the browser's page zoom; Shift + wheel zooms the chart
+   (browsers turn shift+wheel into a sideways scroll, so the amount may arrive in deltaX); sideways swipes pan */
+const ZK='Shift';
+let whT=0;
+cv.addEventListener('wheel',e=>{
+  if(e.shiftKey){e.preventDefault();const d=e.deltaY||e.deltaX;zoomAt(ptr(e)[0],Math.exp(-d*(e.deltaMode?0.05:0.0015)))}
+  else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();setOff(off-e.deltaX/vw)}
+  else{const h=$('whint');h.textContent=`按住 ${ZK} 再滚动滚轮可缩放`;h.classList.add('on');clearTimeout(whT);whT=setTimeout(()=>h.classList.remove('on'),1200)}
+},{passive:false});
+cv.addEventListener('keydown',e=>{
+  const last=A.c.length-1;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();hover=clamp((hover??last)+(e.key==='ArrowLeft'?-1:1),0,last);hy=null;
+    const x=X(hover);if(x<vw)setOff(off+(vw-x)/vw);if(x>plotR-vw)setOff(off-(x-plotR+vw)/vw);readout();dirty=true}
+  else if(e.key==='+'||e.key==='='){e.preventDefault();zoomAt(plotR,1.25)}
+  else if(e.key==='-'){e.preventDefault();zoomAt(plotR,0.8)}
+  else if(e.key==='Escape'||e.key==='End'){hover=null;hy=null;if(e.key==='End')setOff(0);readout();dirty=true}
+});
+
+const mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener('change',colors);
+const themeObs=new MutationObserver(colors);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','style','class']});
+document.fonts&&document.fonts.ready.then(()=>{dirty=true});
+
+colors();
+generate();
+aggregate();stats();legend();readout();syncPlay();initTrade();save();
+const figObs=new ResizeObserver(()=>{if(!W)vw=fig.clientWidth<520?6:8;resize()});figObs.observe(fig);
+setInterval(()=>{if(playing)tick()},250);
+const loop=()=>{if(dirty)draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
