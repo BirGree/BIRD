@@ -1246,15 +1246,28 @@ $('zo').addEventListener('click',()=>zoomAt(plotR,0.8));
 $('det').addEventListener('toggle',table);
 
 const ptr=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,off,moved:false};cv.setPointerCapture(e.pointerId)});
+/* two fingers pinch to zoom around their midpoint and pan as the midpoint moves;
+   once a pinch starts, the fingers left on the screen do nothing until all are lifted */
+const tps=new Map();let pinch=null;
+const pinchGeo=()=>{const [a,b]=[...tps.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2-cv.getBoundingClientRect().left}};
+cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'){tps.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(tps.size===2){drag=null;cv.classList.remove('grab');hover=null;hy=null;readout();dirty=true;pinch=pinchGeo();return}
+    if(tps.size>2||pinch)return}
+  drag={x:e.clientX,off,moved:false};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{
+  if(tps.has(e.pointerId)){tps.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch){if(tps.size>=2){const g=pinchGeo();zoomAt(g.cx,g.d/pinch.d);setOff(off+(g.cx-pinch.cx)/vw);pinch=g}return}}
   const [px,py]=ptr(e);
   if(drag){const dx=e.clientX-drag.x;if(Math.abs(dx)>4&&!drag.moved){drag.moved=true;cv.classList.add('grab');hover=null;readout()}
     if(drag.moved){setOff(drag.off+dx/vw);return}}
   if(e.pointerType==='mouse')setHover(px,py);
 });
-const endDrag=e=>{if(drag&&!drag.moved&&e.type==='pointerup'){const [px,py]=ptr(e);setHover(px,py)}drag=null;cv.classList.remove('grab')};
+const endDrag=e=>{if(e.pointerType==='touch'){tps.delete(e.pointerId);if(pinch){if(!tps.size)pinch=null;return}}
+  if(drag&&!drag.moved&&e.type==='pointerup'){const [px,py]=ptr(e);setHover(px,py)}drag=null;cv.classList.remove('grab')};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+// keep the browser from scrolling or zooming the page while two fingers are on the chart
+for(const t of ['touchstart','touchmove'])cv.addEventListener(t,e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!drag){hover=null;hy=null;readout();dirty=true}});
 /* a plain wheel scrolls the page and Ctrl + wheel stays the browser's page zoom; Shift + wheel zooms the chart
    (browsers turn shift+wheel into a sideways scroll, so the amount may arrive in deltaX); sideways swipes pan */

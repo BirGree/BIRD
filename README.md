@@ -23,6 +23,7 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
 - TradingView-style indicators: MA or Bollinger Bands on the main chart, a volume pane, and MACD, Stochastic or RSI in the sub-pane.
 - Candles are aligned to UTC, with a timezone picker. The chart follows the real clock.
 - **Shift + wheel** zooms. A horizontal swipe pans. A plain wheel scrolls the page.
+- On a phone, pinch with two fingers to zoom (moving both fingers also pans), and drag with one finger to pan.
 - Price decimals adapt to the price level, from large prices down to micro-cap.
 - Chart lines show position entries, liquidation prices and the bank's liquidation price.
 
