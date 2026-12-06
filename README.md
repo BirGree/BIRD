@@ -34,10 +34,12 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
 
 ### Trading (player mode)
 - **Spot:** limit and market orders against a live order book (5/20/50 levels).
+- **最新成交 (recent trades):** a live list of trades with price, size and time, green for buyer-initiated and red for seller-initiated. Your own fills show up in it. When the house pumps or dumps, large market orders appear in that direction; a spike shows one huge order at its tip, followed by large orders the other way as the price snaps back.
 - **Isolated-margin leverage (逐仓):** market long and short. The player picks the leverage, and the margin, maintenance rate and liquidation price follow from it:
   - maintenance margin rate = q / leverage
   - warning at 80% margin ratio, liquidation at 100%
   - add margin or close manually at any time
+  - optional take-profit and stop-loss prices, set when opening or later from the positions table. They trigger on the last price (including a tick's high and low), close the whole position at the trigger price with the normal fee, and cancel each other. A stop placed before the liquidation price is reached first.
 - Default trading fee is 0.1%.
 
 ### Bank of Bird (鸟银)
@@ -56,7 +58,7 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
 - **Leverage settings:** max leverage (default 3×, up to 500×), q (default 50%), fee and borrow APR. Before saving a change to q, the panel previews which positions it would liquidate.
 - **庄家视图 (house view):**
   - House income: fees, bank interest, leverage interest, confiscated margin and bad-debt losses.
-  - A table of every liquidation line, with one-click "spike to this line" and "spike to nearest" buttons.
+  - A table of every liquidation line and every take-profit / stop-loss price, with one-click "spike to this line" and "spike to nearest" buttons.
 - Account reset.
 - **恢复公共行情:** clear your admin events and go back to the shared market.
 

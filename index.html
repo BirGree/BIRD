@@ -108,7 +108,10 @@ h2{font-size:17px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em
 .bh,.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
 .bh{color:var(--mute)}
 .bh>span:not(:first-child),.row span:not(:first-child){text-align:right}
-.side{max-height:242px;overflow-y:auto;overscroll-behavior:contain}
+.side{max-height:242px;overflow-y:auto}
+.col{display:grid;gap:16px;align-content:start;min-width:0}
+.tape{max-height:330px;overflow-y:auto}
+.tape .row{cursor:default}.tape .row:hover{background:none}
 .asks{display:flex;flex-direction:column-reverse}
 .row{position:relative;line-height:22px;cursor:pointer;border-radius:3px;padding-inline:2px}
 .row span{position:relative;z-index:1}
@@ -125,6 +128,7 @@ h2{font-size:17px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em
 #pSide[data-v=long] button[aria-pressed=true]{background:var(--up);color:var(--on)}
 #pSide[data-v=short] button[aria-pressed=true]{background:var(--down);color:var(--on)}
 .addm{max-width:360px}
+.posIn{display:flex;flex-wrap:wrap;gap:10px}.posIn .fld{flex:1 1 220px}
 .orders td .btn+.btn{margin-left:6px}
 .hot{color:var(--down);font-weight:700}
 .fld{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:46px;font-size:14px;color:var(--mute)}
@@ -144,7 +148,10 @@ h2{font-size:17px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em
 .msg.err,.sm.err{color:var(--down)}
 .asset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}
 .asset dt{font-size:13px;color:var(--mute)}
+.asset>div{min-width:0}
+/* a value too wide for its cell first shrinks, then wraps (between the amount and the percent), instead of running into the next cell */
 .asset dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.asset dd.s1{font-size:13px}.asset dd.s2{font-size:12px}.asset dd.wr{white-space:normal;overflow-wrap:anywhere}.nw{white-space:nowrap}
 .sm{font-size:13px;color:var(--mute);margin:0}
 .orders{margin-top:16px}
 .orders td .btn{min-height:32px;padding:0 10px;font-size:13px}
@@ -218,6 +225,7 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
   <div class="fig" id="fig"><div class="whint" id="whint" aria-hidden="true"></div><canvas id="cv" tabindex="0" role="img" aria-label="Bird币 K线图，含主图指标、成交量和副图指标。方向键逐根查看，加号减号缩放。"></canvas></div>
   <p class="hint">绿涨红跌；分时图以 24 小时前的价格（虚线）为界，高于它为绿、低于它为红。Shift + 滚轮（或 + − 按钮）缩放，按住拖动或左右滑动看历史，点击或方向键逐根查看。</p>
   <section class="trade" aria-label="交易">
+    <div class="col">
     <div class="card" id="bookCard">
       <div class="ch"><h2>盘口</h2><div class="seg sm" id="depthSel" role="group" aria-label="盘口档数"></div></div>
       <div class="bh"><span>价格 (USDT)</span><span>数量 (<span data-sym>BIRD</span>)</span><span>成交额 (USDT)</span></div>
@@ -225,6 +233,12 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
       <div class="mid" id="mid"></div>
       <div class="side" id="bids"></div>
       <p class="sm">用户模式下点击价格可填入限价单。</p>
+    </div>
+    <div class="card" id="tapeCard">
+      <h2>最新成交</h2>
+      <div class="bh"><span>价格 (USDT)</span><span>数量 (<span data-sym>BIRD</span>)</span><span>时间</span></div>
+      <div class="tape" id="tape"></div>
+    </div>
     </div>
     <div class="pane" id="userPane">
       <div class="card">
@@ -247,13 +261,16 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
         <div class="pct" id="levQ"></div>
         <label class="fld"><span>保证金</span><input id="pMargin" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"><em>USDT</em></label>
         <div class="pct" id="pPct"><button>25%</button><button>50%</button><button>75%</button><button>100%</button></div>
+        <label class="fld"><span>止盈价</span><input id="pTp" type="number" inputmode="decimal" min="0" placeholder="选填"><em>USDT</em></label>
+        <label class="fld"><span>止损价</span><input id="pSl" type="number" inputmode="decimal" min="0" placeholder="选填"><em>USDT</em></label>
+        <div class="kv"><span>止盈 / 止损预计盈亏</span><b id="pTs">—</b></div>
         <div class="kv"><span>仓位价值</span><b id="pNot">—</b></div>
         <div class="kv"><span>预计强平价</span><b id="pLiq">—</b></div>
         <div class="kv"><span>手续费</span><b id="pFee">—</b></div>
         <div class="kv"><span>可用</span><b id="pAvail">—</b></div>
         <button id="pGo" class="go">开多</button>
         <p id="pMsg" class="msg" aria-live="polite"></p>
-        <p class="sm">逐仓、市价开仓：每个仓位只用自己的保证金，被强平只亏这笔保证金。杠杆借出的部分按年化利率计息，从保证金里扣，强平价会随之慢慢靠近。</p>
+        <p class="sm">逐仓、市价开仓：每个仓位只用自己的保证金，被强平只亏这笔保证金。杠杆借出的部分按年化利率计息，从保证金里扣，强平价会随之慢慢靠近。止盈止损按最新价触发，触发后按触发价整仓平掉，另一个自动取消。</p>
         </div>
       </div>
       <div class="card">
@@ -357,8 +374,12 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
   <section class="card orders" aria-label="订单列表">
     <div class="ch"><h2>订单列表</h2><div class="seg sm" id="ordTab" role="group" aria-label="订单筛选"><button data-o="pos">当前仓位</button><button data-o="open">当前委托</button><button data-o="hist">历史委托</button></div></div>
     <div id="posWrap" class="blk">
+      <div class="posIn">
       <label class="fld addm"><span>追加保证金金额</span><input id="addAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"><em>USDT</em></label>
-      <div class="scroll"><table class="stack"><thead><tr><th>方向</th><th>杠杆</th><th>数量</th><th>开仓价</th><th>最新价</th><th>保证金</th><th>未实现盈亏</th><th>保证金比率</th><th>强平价</th><th></th></tr></thead><tbody id="posBody"></tbody></table></div>
+      <label class="fld addm"><span>止盈价</span><input id="eTp" type="number" inputmode="decimal" min="0" placeholder="留空表示不设"><em>USDT</em></label>
+      <label class="fld addm"><span>止损价</span><input id="eSl" type="number" inputmode="decimal" min="0" placeholder="留空表示不设"><em>USDT</em></label>
+      </div>
+      <div class="scroll"><table class="stack"><thead><tr><th>方向</th><th>杠杆</th><th>数量</th><th>开仓价</th><th>最新价</th><th>保证金</th><th>未实现盈亏</th><th>保证金比率</th><th>强平价</th><th>止盈 / 止损</th><th></th></tr></thead><tbody id="posBody"></tbody></table></div>
       <p id="posMsg" class="msg" aria-live="polite"></p>
     </div>
     <div class="scroll" id="ordWrap"><table class="stack"><thead><tr><th>时间</th><th>方向</th><th>类型</th><th>委托价</th><th>数量</th><th>已成交</th><th>成交均价</th><th>手续费</th><th>状态</th><th></th></tr></thead><tbody id="ordBody"></tbody></table></div>
@@ -441,6 +462,8 @@ const gq=q=>Math.sqrt(-2*Math.log(q()||1e-12))*Math.cos(2*Math.PI*q());
 const SPM=6,PTS=10,LMIN=Math.log(1e-6),LMAX=Math.log(1e7),SPK=[.45,1,.55,.2];
 const cur={j:-1,k:PTS,p:new Float64Array(PTS+1),v:0,full:false,spk:false};
 let fullFrom=0,ckAt=-1,tlo=Infinity,thi=-Infinity;
+// seconds revealed while the page runs, turned into trades for the 最新成交 list
+let live=false,tq=[],tape=[];
 const simT=()=>G+(cur.j*PTS+cur.k)*1000;
 
 /* one-minute bars: log-vol mean-reverts, drift wanders, rare jumps; higher periods aggregate these */
@@ -451,7 +474,7 @@ function newMinute(t){
   const c=Math.exp(st.lp);
   T.push(t);O.push(c);H.push(c);L.push(c);C.push(c);V.push(0);
 }
-function spike(e){const a=Math.log(1+e.v);for(let i=0;i<SPK.length;i++){const k=e.k+i;if(k>0&&k<PTS)cur.p[k]+=a*SPK[i]}cur.spk=true}
+function spike(e){cur.spkK=e.k+1;cur.spkV=e.v;const a=Math.log(1+e.v);for(let i=0;i<SPK.length;i++){const k=e.k+i;if(k>0&&k<PTS)cur.p[k]+=a*SPK[i]}cur.spk=true}
 function beginStep(j){
   const es=evAt.get(j)||[];
   for(const e of es){if(e.t==='vol')st.vm=e.v;else if(e.t==='jmp'){st.jf=e.f;st.js=e.s}else if(e.t==='tgt')st.tgt={lp:Math.log(e.p),n:e.n};else if(e.t==='tgtx')st.tgt=null}
@@ -463,7 +486,7 @@ function beginStep(j){
   const g=st.tgt;
   if(g){if(g.n<=1){r=g.lp-lp;st.anchor=g.lp;st.mu=0;st.tgt=null}else{r+=(g.lp-lp-r)/g.n;g.n--}}
   r=clamp(lp+r,LMIN,LMAX)-lp;
-  const p=cur.p;cur.j=j;cur.k=0;cur.full=j>=fullFrom;cur.spk=false;
+  const p=cur.p;cur.j=j;cur.k=0;cur.full=j>=fullFrom;cur.spk=false;cur.push=g?Math.sign(g.lp-lp):0;cur.spkK=0;
   if(cur.full){// brownian bridge between the step's ends, for the recent past and the live market
     const q=mul(seed^Math.imul(j+1,0x9E3779B1)),bs=s/Math.sqrt(PTS);let w=0;p[0]=0;
     for(let k=1;k<=PTS;k++){w+=bs*gq(q);p[k]=w}
@@ -477,7 +500,8 @@ function beginStep(j){
 function reveal(k){
   const i=C.length-1,p=cur.p;
   if(!cur.full&&!cur.spk&&cur.k===0&&k===PTS){const x=Math.exp(p[PTS]);C[i]=x;if(x>H[i])H[i]=x;if(x<L[i])L[i]=x;V[i]+=cur.v*PTS;cur.k=PTS;return}
-  for(let kk=cur.k+1;kk<=k;kk++){const x=Math.exp(p[kk]);C[i]=x;if(x>H[i])H[i]=x;if(x<L[i])L[i]=x;if(x<tlo)tlo=x;if(x>thi)thi=x;V[i]+=cur.v}
+  for(let kk=cur.k+1;kk<=k;kk++){const x=Math.exp(p[kk]);C[i]=x;if(x>H[i])H[i]=x;if(x<L[i])L[i]=x;if(x<tlo)tlo=x;if(x>thi)thi=x;V[i]+=cur.v;
+    if(live){const sk=cur.spkK;tq.push({t:G+(cur.j*PTS+kk)*1000,p:x,d:x-Math.exp(p[kk-1]),v:cur.v,push:cur.push,spk:sk&&kk===sk?cur.spkV:0,reb:sk&&(kk===sk+1||kk===sk+2)?-Math.sign(cur.spkV):0})}}
   if(k>cur.k)cur.k=k;
 }
 // reveal the path up to a wall-clock time, one second at a time
@@ -558,8 +582,9 @@ function updateLast(){
    and after a pause or a sleeping tab it catches up in 10 s steps, the same grain as the history */
 function tick(){
   const j0=cur.j,k0=cur.k,n0=A.c.length;tlo=Infinity;thi=-Infinity;
-  runTo(Date.now());
+  live=true;runTo(Date.now());live=false;if(tq.length>60)tq=tq.slice(-60);
   if(cur.j===j0&&cur.k===k0)return;
+  makeTrades();
   setDP(C[C.length-1]);
   updateLast();
   if(off>0)off+=A.c.length-n0;
@@ -715,7 +740,7 @@ function draw(){
   // open positions: entry (solid) and liquidation (dashed) lines
   const used=[];// label y positions already taken, so close lines stack their labels instead of overprinting
   for(const x of pos){const col=x.side==='long'?K.up:K.down,lq=liqPx(x);
-    for(const [v,dash,t] of [[x.entry,[],`${lname(x)} 开仓 ${fp(x.entry)}`],[lq,[6,4],`${lname(x)} 强平 ${fp(lq)}`]]){
+    for(const [v,dash,t] of [[x.entry,[],`${lname(x)} 开仓 ${fp(x.entry)}`],[lq,[6,4],`${lname(x)} 强平 ${fp(lq)}`],[x.tp,[1,3],x.tp?`${lname(x)} 止盈 ${fp(x.tp)}`:""],[x.sl,[1,3],x.sl?`${lname(x)} 止损 ${fp(x.sl)}`:""]]){
       if(!(v>0))continue;const y=Math.round(Y(v))+.5;if(y<mT||y>mB)continue;
       ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotR,y);ctx.stroke();ctx.setLineDash([]);
       let ty=y-9;while(used.some(u=>Math.abs(u-ty)<15))ty-=15;used.push(ty);
@@ -764,6 +789,7 @@ $('tz').addEventListener('change',e=>{tzi=+e.target.value;save();readout();table
 /* ---------- trading: modes, order book, account and orders ---------- */
 const SYMRE=/^[A-Z0-9]{2,10}$/;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function fitDl(dl){for(const dd of dl.querySelectorAll('dd')){dd.classList.remove('s1','s2','wr');for(const c of ['s1','s2','wr']){if(dd.scrollWidth<=dd.clientWidth+1)break;dd.classList.add(c)}}}
 const fq=v=>(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
 const note=(id,t,err)=>{$(id).textContent=t;$(id).classList.toggle('err',!!err)};
@@ -786,7 +812,7 @@ const okPos=x=>x&&(x.side==='long'||x.side==='short')&&['lev','qty','entry','mar
 // house income since the first game: fees, bank interest paid in cash, leverage interest, confiscated margin; bad debt written off on restart
 const okHouse=h=>h&&['fee','bint','lint','liq','badLoss','games'].every(k=>Number.isFinite(h[k]));
 let house=okHouse(saved.house)?saved.house:{fee:0,bint:0,lint:0,liq:0,badLoss:0,games:0};
-let pos=oldOk&&Array.isArray(saved.pos)?saved.pos.filter(okPos):[],mkt=saved.mkt==='lev'?'lev':'spot',pside='long';
+let pos=oldOk&&Array.isArray(saved.pos)?saved.pos.filter(okPos).map(x=>{for(const k of ['tp','sl'])if(!(x[k]>0))delete x[k];return x}):[],mkt=saved.mkt==='lev'?'lev':'spot',pside='long';
 let side='buy',otype='limit',otab='open',book={asks:[],bids:[]},bq=new Map(),prevP=null,dirUp=true;
 const tidy=()=>{for(const k of ['usdt','coin','lu','lc'])acct[k]=Math.max(0,acct[k])};
 
@@ -826,7 +852,7 @@ function settle(o,q,c,fromLock){
 function matchResting(lo,hi){
   const hit=[];
   for(const o of orders){if(o.status!=='open')continue;
-    if(o.side==='buy'?lo<=o.price:hi>=o.price){const r=o.qty-o.filled;settle(o,r,r*o.price,true);o.status='filled';hit.push(o)}}
+    if(o.side==='buy'?lo<=o.price:hi>=o.price){const r=o.qty-o.filled;settle(o,r,r*o.price,true);tapeAdd(Date.now(),o.price,r,o.side==='buy');o.status='filled';hit.push(o)}}
   if(!hit.length)return;
   tidy();save();renderOrders();
   const o=hit[0];note('fMsg',`限价${o.side==='buy'?'买入':'卖出'}已成交：${fq(o.qty)} ${coin.sym} @ ${fp(o.price)}${hit.length>1?`，另有 ${hit.length-1} 笔`:''}`);
@@ -912,6 +938,25 @@ function showOver(on){
 }
 function restart(){if(acct.bad>0)house.badLoss+=acct.bad;house.games++;acct=freshAcct();orders=[];pos=[];note('pMsg','');renderPos();note('bMsg','');note('fMsg','');save();showOver(false);renderOrders();renderTrade();updateForm();banner()}
 
+/* the tape: each second's volume split into a few trades, mostly on the side the price moved.
+   A pump or dump adds large market orders in its direction, a spike one huge order at its tip
+   and a couple of large ones the other way as it snaps back; the player's own fills show too */
+function tapeAdd(t,p,q,b){q=Math.round(q*100)/100;if(q>=0.01)tape.unshift({t,p,q,b})}
+function makeTrades(){
+  for(const x of tq){
+    const u=1500/x.p*dm,up=x.d>0?0.72:x.d<0?0.28:0.5,n=Math.random()<0.15?0:1+Math.floor(Math.random()*3),w=[];let sum=0;
+    for(let i=0;i<n;i++){const a=Math.exp(1.2*rg());w.push(a);sum+=a}
+    for(const a of w)tapeAdd(x.t,x.p,x.v*a/sum,Math.random()<up);
+    if(x.push&&Math.random()<0.35)tapeAdd(x.t,x.p,u*Math.exp(2.5+2*Math.random()),x.push>0);
+    if(x.spk)tapeAdd(x.t,x.p,u*Math.exp(4.5+Math.random()),x.spk>0);
+    if(x.reb)for(let i=1+(Math.random()<0.5);i>0;i--)tapeAdd(x.t,x.p,u*Math.exp(2+1.5*Math.random()),x.reb>0);
+  }
+  tq=[];if(tape.length>60)tape.length=60;renderTape();
+}
+const hms=t=>{const d=new Date(t+tzOff(t)*MIN);return`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`};
+function renderTape(){
+  $('tape').innerHTML=tape.slice(0,40).map(x=>`<div class="row"><span class="${x.b?'u':'d'}">${fp(x.p)}</span><span>${fq(x.q)}</span><span>${hms(x.t)}</span></div>`).join('')||'<p class="sm">等待成交…</p>';
+}
 function renderBook(){
   const a=book.asks.slice(0,depth),b=book.bids.slice(0,depth);let ca=0,cb=0;
   const sa=a.map(L=>ca+=L.q),sb=b.map(L=>cb+=L.q),mx=Math.max(ca,cb)||1;
@@ -923,7 +968,7 @@ function renderBook(){
 }
 function renderTrade(){
   const p=C[C.length-1],held=acct.coin+acct.lc,val=assets(p),nw=val-debt(),pnl=nw-START,pc=pnl/START*100,sy=esc(coin.sym);
-  const pl=`<span class="${pnl>=0?'u':'d'}">${pnl>=0?'▲ +':'▼ '}${fq(pnl)} (${pc>=0?'+':''}${pc.toFixed(2)}%)</span>`;
+  const pl=`<span class="${pnl>=0?'u':'d'}"><span class="nw">${pnl>=0?'▲ +':'▼ '}${fq(pnl)}</span> <span class="nw">(${pc>=0?'+':''}${pc.toFixed(2)}%)</span></span>`;
   const kv=rows=>rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const nws=`<span class="${nw>=0?'':'d'}">${fq(nw)}</span>`,life=dur((acct.over?acct.endT:Date.now())-acct.t0);
   $('aSum').innerHTML=kv([['净资产 (USDT)',nws],['总盈亏 (对比 100,000)',pl],['总资产 (USDT)',fq(val)],['逐仓权益 (USDT)',fq(posEq(p,p))],['本局已玩',life]]);
@@ -932,6 +977,7 @@ function renderTrade(){
   const open=orders.filter(o=>o.status==='open').length,done=orders.filter(o=>o.filled>0).length;
   $('adminView').innerHTML=kv([['用户净资产 (USDT)',nws],['用户总盈亏',pl],['用户总资产',fq(val)],['用户持仓 ('+sy+')',fq(held)],['鸟银借款 / 坏账',fq(acct.loan)+' / '+fq(acct.bad)],['剩余额度',fq(credit())],['逐仓仓位',pos.length+' 个，权益 '+fq(posEq(p,p))],['爆仓次数',acct.liq+' 次'+(acct.over?'（已结束）':acct.rescue?'（翻本中）':'')],['本局已玩',life],['当前委托 / 有成交',open+' / '+done]]);
   $('fAvail').textContent=side==='buy'?fq(acct.usdt)+' USDT':fq(acct.coin)+' '+coin.sym;
+  for(const id of ['aSum','aSpot','aBank','adminView'])fitDl($(id));
 }
 /* ---------- isolated-margin leverage (逐仓) ---------- */
 // maintenance margin rate = q / leverage, so a position is liquidated once it has lost (1 - q) of its margin
@@ -941,22 +987,42 @@ const eqOf=(x,p)=>x.margin+upnl(x,p);
 const liqPx=x=>{const m=mmrOf(x);return x.side==='long'?Math.max(0,(x.qty*x.entry-x.margin)/(x.qty*(1-m))):(x.margin+x.qty*x.entry)/(x.qty*(1+m))};
 const mRatio=(x,p)=>{const e=eqOf(x,p);return e<=0?Infinity:mmrOf(x)*x.qty*p/e};
 const lname=x=>(x.side==='long'?'多':'空')+' '+x.lev+'×';
+/* take-profit / stop-loss: checked on the last price each tick; the first one reached closes the whole position at its price */
+const tsPnl=(x,px)=>upnl(x,px)-x.qty*px*FEE;
+const tsText=x=>(x.tp?fp(x.tp):'—')+' / '+(x.sl?fp(x.sl):'—');
+// a long's take-profit must sit above the price and its stop below (a short the other way round); empty means none
+function tsCheck(sd,tp,sl,p){
+  const up=sd==='long';
+  if(tp>0&&(up?tp<=p:tp>=p))return `止盈价要${up?'高':'低'}于现价 ${fp(p)}`;
+  if(sl>0&&(up?sl>=p:sl<=p))return `止损价要${up?'低':'高'}于现价 ${fp(p)}`;
+  return '';
+}
+const tsVal=id=>{const v=num(id);return v>0?+(Math.round(v/TK)*TK).toFixed(DP):0};
+function setTs(id){
+  const x=pos.find(y=>y.id===id);if(!x||acct.over)return;const tp=tsVal('eTp'),sl=tsVal('eSl');
+  const err=tsCheck(x.side,tp,sl,C[C.length-1]);if(err)return note('posMsg',err,true);
+  if(tp)x.tp=tp;else delete x.tp;if(sl)x.sl=sl;else delete x.sl;
+  save();renderPos();dirty=true;hKey='';
+  note('posMsg',!tp&&!sl?`已取消 ${lname(x)} 仓位的止盈止损`:`${lname(x)} 仓位：止盈 ${tp?fp(tp)+'（预计 '+sg2(tsPnl(x,tp))+'）':'不设'}，止损 ${sl?fp(sl)+'（预计 '+sg2(tsPnl(x,sl))+'）':'不设'}`);
+}
+const sg2=v=>(v>=0?'+':'')+fq(v)+' USDT';
 const keepOrders=()=>{orders=orders.filter((o,i)=>o.status==='open'||i<300)};
 function openPos(){
   if(acct.over)return;
   const L=clamp(Math.round(+$('levIn').value),1,cfg.maxLev),M=Math.floor(num('pMargin')*100+1e-6)/100,sd=pside==='long'?'buy':'sell';
   if(!(M>=1))return note('pMsg','保证金最少 1 USDT',true);
   const top=sd==='buy'?book.asks[0]:book.bids[0];if(!top)return note('pMsg','盘口没有挂单',true);
+  const tp=tsVal('pTp'),sl=tsVal('pSl'),tsErr=tsCheck(pside,tp,sl,top.p);if(tsErr)return note('pMsg',tsErr,true);
   const q=Math.floor(M*L/top.p*100)/100;if(q<0.01)return note('pMsg','仓位太小，最少 0.01 '+coin.sym,true);
   const est=walk(sd,q,null,true),need=est.cost/L+est.cost*FEE;
   if(need>acct.usdt+1e-9)return note('pMsg',`USDT 不足：保证金加手续费需要 ${fq(need)}，可用 ${fq(acct.usdt)}`,true);
   const r=walk(sd,q,null,false);if(r.filled<0.005)return note('pMsg','盘口没有成交',true);
   const entry=r.cost/r.filled,m=r.cost/L,f=r.cost*FEE,t=Date.now();
   acct.usdt-=m+f;tidy();house.fee+=f;
-  const x={id:++oid,side:pside,lev:L,qty:r.filled,entry,margin:m,borrow:r.cost-m,t,accT:t};pos.push(x);
+  const x={id:++oid,side:pside,lev:L,qty:r.filled,entry,margin:m,borrow:r.cost-m,t,accT:t};if(tp)x.tp=tp;if(sl)x.sl=sl;pos.push(x);$('pTp').value='';$('pSl').value='';
   orders.unshift({id:++oid,t,side:sd,type:'po',lbl:'开'+lname(x),price:null,qty:r.filled,filled:r.filled,cost:r.cost,fee:f,fu:1,status:'filled'});keepOrders();
   save();renderPos();renderOrders();renderBook();renderTrade();updatePForm();banner();
-  note('pMsg',`开${lname(x)}：${fq(r.filled)} ${coin.sym} @ ${fp(entry)}，保证金 ${fq(m)}，强平价 ${fp(liqPx(x))}${r.filled<q-1e-9?'（盘口深度不足，只成交了一部分）':''}`);
+  note('pMsg',`开${lname(x)}：${fq(r.filled)} ${coin.sym} @ ${fp(entry)}，保证金 ${fq(m)}，强平价 ${fp(liqPx(x))}${x.tp||x.sl?'，止盈 / 止损 '+tsText(x):''}${r.filled<q-1e-9?'（盘口深度不足，只成交了一部分）':''}`);
 }
 // close at a given price (liquidations) or at market against the book; returns the realised result after fees
 function closePos(x,px,why){
@@ -965,19 +1031,26 @@ function closePos(x,px,why){
   else cost=x.qty*px;
   const liq=why==='liq',f=liq?0:cost*FEE,back=liq?0:Math.max(0,x.margin+upnl(x,px)-f);
   house.fee+=f;if(liq)house.liq+=Math.max(0,eqOf(x,px));
-  acct.usdt+=back;pos=pos.filter(y=>y!==x);
-  orders.unshift({id:++oid,t:Date.now(),side:sd,type:'pc',lbl:(liq?'逐仓强平 ':why==='bank'?'鸟银强平 ':'平')+lname(x),price:why?px:null,qty:x.qty,filled:x.qty,cost,fee:f,fu:1,pnl:back-x.margin,status:'filled'});keepOrders();
+  acct.usdt+=back;pos=pos.filter(y=>y!==x);tapeAdd(Date.now(),px,x.qty,sd==='buy');
+  orders.unshift({id:++oid,t:Date.now(),side:sd,type:'pc',lbl:(liq?'逐仓强平 ':why==='bank'?'鸟银强平 ':why==='tp'?'止盈平':why==='sl'?'止损平':'平')+lname(x),price:why?px:null,qty:x.qty,filled:x.qty,cost,fee:f,fu:1,pnl:back-x.margin,status:'filled'});keepOrders();
   return back-x.margin;
 }
 // every tick: interest on the borrowed part comes out of the margin, then the tick's low (longs) or high (shorts) is checked against the liquidation price
 function posCheck(lo,hi){
   if(!pos.length||acct.over)return;
-  const p=C[C.length-1],now=Date.now(),l=Math.min(lo,p),h=Math.max(hi,p),hit=[];
+  const p=C[C.length-1],now=Date.now(),l=Math.min(lo,p),h=Math.max(hi,p),hit=[],ts=[];
   for(const x of [...pos]){
     const dt=now-x.accT;if(dt>0){const it=x.borrow*cfg.ir*dt/(365*86400000);x.margin-=it;house.lint+=it;x.accT=now}
-    const lp=liqPx(x);if(x.side==='long'?l<=lp:h>=lp){hit.push([x,lp]);closePos(x,lp,'liq')}
+    // a stop between the price and the liquidation line is reached first on the way there
+    const lp=liqPx(x),up=x.side==='long',past=v=>v>0&&(up?l<=v:h>=v),slFirst=x.sl&&(up?x.sl>lp:x.sl<lp);
+    if(past(lp)&&!slFirst){hit.push([x,lp]);closePos(x,lp,'liq')}
+    else if(past(x.sl))ts.push([x,x.sl,'sl',closePos(x,x.sl,'sl')]);
+    else if(x.tp&&(up?h>=x.tp:l<=x.tp))ts.push([x,x.tp,'tp',closePos(x,x.tp,'tp')]);
   }
-  if(!hit.length)return;
+  if(ts.length){const [x,px,k,r]=ts[0];
+    const t=`${k==='tp'?'止盈':'止损'}触发：${lname(x)} 仓位在 ${fp(px)} 平仓，盈亏 ${sg2(r)}（含手续费）${ts.length>1?`，另有 ${ts.length-1} 个仓位止盈或止损`:''}。`;
+    note('pMsg',t,r<0);note('posMsg',t,r<0)}
+  if(!hit.length){if(ts.length){save();renderOrders();renderTrade();banner()}return}
   const [x,lp]=hit[0];
   note('pMsg',`逐仓强平：${lname(x)} 仓位在 ${fp(lp)} 被强平，保证金 ${fq(Math.max(0,x.margin))} USDT 归零${hit.length>1?`，另有 ${hit.length-1} 个仓位被强平`:''}。`,true);
   note('posMsg',$('pMsg').textContent,true);
@@ -1001,13 +1074,13 @@ function renderPos(){
   $('ordTab').children[0].textContent=`当前仓位 (${pos.length})`;
   // rows are rebuilt only when positions come or go, so the buttons stay clickable while numbers update
   if(key!==posKey){posKey=key;
-    $('posBody').innerHTML=pos.map(x=>`<tr data-id="${x.id}"><td data-l="方向" class="${x.side==='long'?'u':'d'}">${x.side==='long'?'多':'空'}</td><td data-l="杠杆">${x.lev}×</td><td data-l="数量">${fq(x.qty)} ${sy}</td><td data-l="开仓价">${fp(x.entry)}</td><td data-l="最新价"></td><td data-l="保证金"></td><td data-l="未实现盈亏"></td><td data-l="保证金比率"></td><td data-l="强平价"></td><td><button class="btn" data-add="${x.id}">追加保证金</button><button class="btn" data-close="${x.id}">市价平仓</button></td></tr>`).join('')||'<tr><td colspan="10">没有持仓</td></tr>'}
+    $('posBody').innerHTML=pos.map(x=>`<tr data-id="${x.id}"><td data-l="方向" class="${x.side==='long'?'u':'d'}">${x.side==='long'?'多':'空'}</td><td data-l="杠杆">${x.lev}×</td><td data-l="数量">${fq(x.qty)} ${sy}</td><td data-l="开仓价">${fp(x.entry)}</td><td data-l="最新价"></td><td data-l="保证金"></td><td data-l="未实现盈亏"></td><td data-l="保证金比率"></td><td data-l="强平价"></td><td data-l="止盈 / 止损"></td><td><button class="btn" data-add="${x.id}">追加保证金</button><button class="btn" data-ts="${x.id}">设置止盈止损</button><button class="btn" data-close="${x.id}">市价平仓</button></td></tr>`).join('')||'<tr><td colspan="11">没有持仓</td></tr>'}
   for(const tr of $('posBody').querySelectorAll('tr[data-id]')){const x=pos.find(y=>y.id===+tr.dataset.id);if(!x)continue;
     const c=tr.children,u=upnl(x,p),roe=u/x.margin*100,r=mRatio(x,p);
     c[4].textContent=fp(p);c[5].textContent=fq(x.margin);
     c[6].textContent=`${u>=0?'+':''}${fq(u)} (${roe>=0?'+':''}${roe.toFixed(1)}%)`;c[6].className=u>=0?'u':'d';
     c[7].textContent=isFinite(r)?(r*100).toFixed(1)+'%':'—';c[7].className=r>=0.8?'hot':'';
-    c[8].textContent=liqPx(x)>0?fp(liqPx(x)):'不会强平'}
+    c[8].textContent=liqPx(x)>0?fp(liqPx(x)):'不会强平';c[9].textContent=tsText(x)}
 }
 function setMkt(k){mkt=k;press2('mktSel','k',k);$('spotForm').hidden=k!=='spot';$('levForm').hidden=k!=='lev';if(k==='lev')updatePForm();save()}
 function setPSide(s){pside=s;$('pSide').dataset.v=s;press2('pSide','p',s);$('pGo').className='go '+(s==='long'?'buy':'sell');updatePForm()}
@@ -1020,6 +1093,9 @@ function updatePForm(){
   $('pFee').textContent=M>0?fq(M*L*FEE)+' USDT':'—';
   $('pLiq').textContent=lp>0?`${fp(lp)}（反向 ${dist.toFixed(dist<1?2:1)}%）`:'不会强平';
   $('pAvail').textContent=fq(acct.usdt)+' USDT';
+  {const tp=tsVal('pTp'),sl=tsVal('pSl'),err=tsCheck(pside,tp,sl,ref),q=M*L/ref,y={side:pside,qty:q,entry:ref};
+    $('pTs').textContent=!(M>0)||(!tp&&!sl)?'—':err||[tp?'止盈 '+sg2(tsPnl(y,tp)):'',sl?'止损 '+sg2(tsPnl(y,sl)):''].filter(Boolean).join('，');
+    $('pTs').className=err?'d':''}
   $('pGo').textContent=(pside==='long'?'开多 ':'开空 ')+coin.sym+' '+L+'×';
 }
 function syncCfg(){
@@ -1044,6 +1120,7 @@ function bankLiq(){
 }
 function targets(){
   const out=pos.map(x=>({k:'p'+x.id,name:'逐仓 '+lname(x),size:`${fq(x.qty)} ${coin.sym}`,price:liqPx(x),what:`没收剩余保证金，玩家亏掉 ${fq(Math.max(0,x.margin))}`}));
+  for(const x of pos)for(const [k,v] of [['sl',x.sl],['tp',x.tp]])if(v)out.push({k:k+x.id,name:(k==='sl'?'止损 ':'止盈 ')+lname(x),size:`${fq(x.qty)} ${coin.sym}`,price:v,what:`按 ${fp(v)} 平仓，玩家${tsPnl(x,v)>=0?'赚':'亏'} ${fq(Math.abs(tsPnl(x,v)))}`});
   const b=bankLiq();
   if(b)out.push({k:'bank',name:acct.rescue?'鸟银爆仓线（翻本亏光）':'鸟银爆仓线',size:`欠款 ${fq(debt())}`,price:b,what:'撤单、强平全部持仓，还不清的记坏账'+(credit()<=0?'；额度已满，会直接结束游戏':'')});
   return out.filter(t=>t.price>0);
@@ -1063,6 +1140,7 @@ function renderHouse(){
   const kv=rows=>rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const sg=v=>`<span class="${v>=0?'u':'d'}">${v>=0?'+':''}${fq(v)}</span>`;
   $('hSum').innerHTML=kv([['庄家净收入',sg(net)],['手续费',fq(house.fee)],['鸟银利息（已收现金）',fq(house.bint)],['杠杆借款利息',fq(house.lint)],['强平没收保证金',fq(house.liq)],['坏账亏损',`<span class="${bad>0?'d':''}">${fq(bad)}</span>`],['玩家本局盈亏',sg(nw-START)],['第几局',(house.games+1)+' 局']]);
+  fitDl($('hSum'));
   const ts=targets(),key=ts.map(t=>t.k).join(',');
   if(key!==hKey){hKey=key;
     $('hBody').innerHTML=ts.map(t=>`<tr data-k="${t.k}"><td data-l="对象">${t.name}</td><td data-l="规模">${t.size}</td><td data-l="触发价"></td><td data-l="距现价"></td><td data-l="会发生什么">${t.what}</td><td><button class="btn" data-sp="${t.k}">插针到这里</button></td></tr>`).join('')||'<tr><td colspan="6">玩家现在没有会被强平的仓位或欠款。</td></tr>'}
@@ -1122,7 +1200,7 @@ function placeOrder(){
     if(need>acct.usdt+1e-9)return note('fMsg',`USDT 不足：需要 ${fq(need)}，可用 ${fq(acct.usdt)}`,true)}
   else if(q>acct.coin+1e-9)return note('fMsg',`${coin.sym} 不足：可用 ${fq(acct.coin)}`,true);
   const o={id:++oid,t:Date.now(),side,type:otype,price:p,qty:q,filled:0,cost:0,fee:0,status:'open'};
-  const r=walk(side,q,p,false);if(r.filled>0)settle(o,r.filled,r.cost,false);
+  const r=walk(side,q,p,false);if(r.filled>0){settle(o,r.filled,r.cost,false);tapeAdd(Date.now(),r.cost/r.filled,r.filled,side==='buy')}
   const left=q-o.filled;let m;
   if(left<0.005){o.status='filled';m=`${side==='buy'?'买入':'卖出'}成交 ${fq(o.filled)} ${coin.sym}，均价 ${fp(o.cost/o.filled)}`}
   else if(otype==='market'){o.status='canceled';m=`盘口深度不足：成交 ${fq(o.filled)}，剩余 ${fq(left)} 已撤销`}
@@ -1148,7 +1226,7 @@ $('bookCard').addEventListener('click',e=>{const r=e.target.closest('.row');if(!
 $('ordBody').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)cancel(+b.dataset.c)});
 $('mktSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMkt(b.dataset.k)});
 $('pSide').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPSide(b.dataset.p)});
-$('levIn').addEventListener('input',updatePForm);$('pMargin').addEventListener('input',updatePForm);
+$('levIn').addEventListener('input',updatePForm);$('pMargin').addEventListener('input',updatePForm);$('pTp').addEventListener('input',updatePForm);$('pSl').addEventListener('input',updatePForm);
 $('levQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('levIn').value=b.dataset.l;updatePForm()});
 $('pPct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=+$('levIn').value,f=parseInt(b.textContent)/100;
   $('pMargin').value=(Math.floor(acct.usdt*f/(1+L*FEE)*0.998*100)/100).toFixed(2);updatePForm()});
@@ -1157,7 +1235,7 @@ $('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if
 $('hNear').addEventListener('click',()=>{const p=C[C.length-1],ts=targets();if(!ts.length)return hNote('玩家现在没有会被强平的仓位或欠款。');const t=ts.reduce((a,b)=>Math.abs(b.price/p-1)<Math.abs(a.price/p-1)?b:a);spikeTo(t.price,t.name)});
 $('cQ').addEventListener('input',cfgPreview);
 let cfgArm='';
-$('posBody').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-close]');if(a)addMargin(+a.dataset.add);if(c)closeOne(+c.dataset.close)});
+$('posBody').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-close]'),ts=e.target.closest('[data-ts]');if(ts)setTs(+ts.dataset.ts);if(a)addMargin(+a.dataset.add);if(c)closeOne(+c.dataset.close)});
 $('cfgForm').addEventListener('submit',e=>{e.preventDefault();
   const mx=Math.round(num('cMax')),q=num('cQ')/100,fee=num('cFee')/100,ir=num('cIr')/100,n={maxLev:mx,q,fee,ir};
   if(!okCfg(n))return note('cMsg','请检查：最大杠杆 1–500 倍，q 1%–99%，手续费 0%–5%，年化 0%–1000%',true);
