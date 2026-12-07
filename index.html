@@ -172,6 +172,11 @@ h2{font-size:17px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em
 h3{font-size:15px;line-height:1.3;margin:0;font-weight:600}
 .seg.quad{display:grid;grid-template-columns:1fr 1fr}
 input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);cursor:pointer}
+.seg.quad3{display:grid;grid-template-columns:repeat(3,1fr)}
+.news{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:12px;font-size:14px}
+.news summary{padding:0;font-size:14px;font-weight:400;overflow-wrap:anywhere}
+.news ul{list-style:none;margin:6px 0 0;padding:0;color:var(--mute);display:grid;gap:4px}
+.news time{color:var(--mute);margin-inline:6px;font-variant-numeric:tabular-nums}
 .two-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:760px){.trade{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td:empty{display:none}}
@@ -203,6 +208,7 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
   <div class="seg" id="modeSel" role="group" aria-label="模式"><button data-m="user">用户模式</button><button data-m="admin">管理员模式</button></div>
 </header>
 <main class="wrap">
+  <details class="news" id="news" hidden><summary id="newsTop"></summary><ul id="newsList"></ul></details>
   <div class="banner" id="banner" role="status" hidden></div>
   <div class="bar">
     <div class="seg" id="tfs" role="group" aria-label="K线周期"></div>
@@ -288,7 +294,11 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
         <div class="two-b"><button class="btn" id="bMax">填入剩余额度</button><button class="btn" id="bAll">填入全部欠款</button></div>
         <div class="two-b"><button class="go" id="bBorrow">借款</button><button class="go sell" id="bRepay">还款</button></div>
         <p id="bMsg" class="msg" aria-live="polite"></p>
-        <p class="sm">额度 1,000,000 USDT，借到的钱直接进入 USDT 可用。按真实时间计息，关着页面也算；利息先从 USDT 可用里扣，不够就记进欠款。净资产 ≤ 0 时鸟银强平：撤销全部挂单，按这段时间的最低价卖出全部持币，用来还款，还不清的部分记为坏账，坏账同样计息、占用额度。还有额度就能接着借钱翻本，翻本时要把这轮借的钱亏光才会再次爆仓。额度用完时再爆仓，游戏结束。</p>
+        <p class="sm">鸟银和交易所互相独立，就像借亲戚的钱炒币：借到的钱直接进入 USDT 可用，之后鸟银看不到也动不了你的交易所账户，净资产变成负数也不会强平，爆仓只看交易所自己的逐仓强平价。利息每天 0.3%，按真实时间滚进欠款（关着页面也算），不会自动扣款，想还的时候手动还。</p>
+        <p class="sm">总额度随净资产变化：净资产四舍五入到第一位数字，再乘 10（例如 163,000 按 200,000 算，额度 2,000,000）；净资产 100,000 及以下固定 1,000,000 USDT。借来的钱不算净资产。额度降到欠款以下时不会催还，只是不能再借。</p>
+        <p class="sm">资产跌到借款的 1% 以下算亏光，这笔欠款记为旧债。还有额度就能再借钱翻本；欠款超过 1,000,000 的大户，旧债不占翻本额度，还能再借 1,000,000。资产归零、额度也借完，游戏结束。</p>
+        <button class="btn" id="giveUp">认输重开</button>
+        <p id="gMsg" class="msg" aria-live="polite"></p>
       </div>
     </div>
     <div class="pane" id="adminPane" hidden>
@@ -297,7 +307,7 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
         <dl class="asset four" id="hSum"></dl>
         <div class="scroll"><table class="stack"><thead><tr><th>对象</th><th>规模</th><th>触发价</th><th>距现价</th><th>会发生什么</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
         <p id="hMsg" class="msg" aria-live="polite"></p>
-        <p class="sm">庄家收入 = 手续费 + 鸟银利息（玩家用现金付掉的部分）+ 杠杆借款利息 + 强平时没收的剩余保证金；坏账算庄家的亏损，重新开局时计入。插针会多扎 0.5%，确保碰到强平线。</p>
+        <p class="sm">庄家收入 = 手续费 + 鸟银利息（玩家还款时付掉的部分）+ 杠杆借款利息 + 强平时没收的剩余保证金；玩家资不抵债的本金算坏账亏损。插针会多扎 0.5%，确保碰到强平线。</p>
       </div>
       <div class="card wide" id="ctlCard">
         <div class="ch"><h2>行情控制</h2><span class="sm" id="ctlState"></span></div>
@@ -335,6 +345,41 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
             <div class="kv"><span>盘口深度</span><b id="dmOut"></b></div>
             <input type="range" id="dmIn" min="0" max="100" step="1" aria-label="盘口挂单量倍数，0.1 到 100 倍">
             <p class="sm">每档挂单量的倍数。价差会随波动率自动放大。</p>
+          </div>
+          <div class="blk">
+            <h3>假挂单（挂墙）</h3>
+            <div class="seg two sm" id="wSide" role="group" aria-label="挂墙方向"><button data-w="bid">买墙</button><button data-w="ask">卖墙</button></div>
+            <label class="fld"><span>挂在第</span><input id="wLvl" type="number" inputmode="numeric" min="1" max="50" step="1" value="5"><em>档</em></label>
+            <label class="fld"><span>金额</span><input id="wAmt" type="number" inputmode="decimal" min="1" step="any" value="200000"><em>USDT</em></label>
+            <label class="fld"><span>持续</span><input id="wMin" type="number" inputmode="numeric" min="1" max="1440" step="1" value="10"><em>分钟</em></label>
+            <label class="chk"><input type="checkbox" id="wFake" checked><span>假墙：有人来吃就撤</span></label>
+            <div class="two-b"><button class="btn" id="wGo">挂墙</button><button class="btn" id="wX">全部撤掉</button></div>
+            <p class="sm" id="wS"></p>
+          </div>
+          <div class="blk">
+            <h3>对倒刷量</h3>
+            <label class="fld"><span>成交量</span><input id="wsM" type="number" inputmode="decimal" min="2" max="50" step="1" value="10"><em>倍</em></label>
+            <div class="pct" id="wsQ"><button>3</button><button>10</button><button>30</button><button>50</button></div>
+            <label class="fld"><span>持续</span><input id="wsT" type="number" inputmode="numeric" min="1" max="1440" step="1" value="10"><em>分钟</em></label>
+            <div class="two-b"><button class="btn" id="wsGo">开始</button><button class="btn" id="wsX">停止</button></div>
+            <p class="sm" id="wsS"></p>
+          </div>
+          <div class="blk">
+            <h3>新闻快讯</h3>
+            <div class="seg sm quad3" id="nKind" role="group" aria-label="快讯类型"><button data-n="good">利好</button><button data-n="bad">利空</button><button data-n="">普通</button></div>
+            <label class="fld"><span>内容</span><input id="nText" type="text" maxlength="80" placeholder="例如：Bird币 即将上线大型交易所"></label>
+            <div class="two-b"><button class="btn" id="nGo">发布</button><button class="btn" id="nX">清空快讯</button></div>
+            <p class="sm">快讯显示在页面顶部，用户模式也能看到。可以配合拉盘、砸盘一起用。</p>
+          </div>
+          <div class="blk">
+            <h3>画线收盘</h3>
+            <div class="seg sm quad3" id="pcTf" role="group" aria-label="K线周期"><button data-m="60">1时</button><button data-m="240">4时</button><button data-m="1440">日</button></div>
+            <label class="fld"><span>收盘价</span><input id="pcP" type="number" inputmode="decimal" min="0" step="any"><em>USDT</em></label>
+            <div class="pct" id="pcQ"><button data-x="-0.05">−5%</button><button data-x="-0.02">−2%</button><button data-x="0.02">+2%</button><button data-x="0.05">+5%</button></div>
+            <div class="seg sm quad" id="pcLead" role="group" aria-label="提前多久开始"><button data-s="30">最后 30 秒</button><button data-s="60">最后 1 分</button><button data-s="120">最后 2 分</button><button data-s="300">最后 5 分</button></div>
+            <label class="chk"><input type="checkbox" id="pcBack" checked><span>收盘后拉回原价</span></label>
+            <button class="btn" id="pcGo">画到收盘</button>
+            <p class="sm" id="pcS"></p>
           </div>
         </div>
         <p id="ctlMsg" class="msg" aria-live="polite"></p>
@@ -388,12 +433,12 @@ input[type=range]{width:100%;margin:0;min-height:30px;accent-color:var(--coin);c
   <details id="det"><summary>最近 20 根K线数据</summary>
     <div class="scroll"><table><thead><tr><th>时间</th><th>开盘</th><th>最高</th><th>最低</th><th>收盘</th><th>涨跌幅</th><th>成交量</th></tr></thead><tbody id="tb"></tbody></table></div>
   </details>
-  <p class="note"><span data-nm>Bird币</span>是虚构标的。交易为模拟撮合：市价单按盘口逐档成交，限价单能立即成交的部分先吃盘口，剩余挂单在价格触及时按限价成交。账户、订单和币种名称只保存在这台设备的浏览器里。每局初始资金固定 100,000 USDT，可以向鸟银（Bank of Bird）借最多 1,000,000 USDT，日息 0.3%（年化 109.5%）。行情由带波动聚集、趋势切换和偶发跳变的随机游走模型实时生成，走势由随机种子和管理员的控盘记录唯一决定：关掉页面再打开，行情从离开时接着走，离开期间的行情会补算出来。价格小数位随价格大小自动调整。仅供娱乐演示，不对应任何真实资产，也不构成投资建议。指标按 TradingView 内置指标的算法计算：MA(7,25,99)，BB 布林带(20,2)，MACD(12,26,9)，Stoch(14,1,3)，RSI(14) 及其 14 期均线。Bird币和其他虚拟货币一样 7×24 小时连续交易，没有休市和周末缺口。行情时间和真实时钟同步，1 分钟K线要真的走满 1 分钟才收线；暂停后再继续，会把暂停期间的行情补齐。时间按所选时区显示（含夏令时），K线始终按 UTC 切分，日K从 UTC 0 点开始并按 UTC 日期标注，和币安、TradingView 一致。</p>
+  <p class="note"><span data-nm>Bird币</span>是虚构标的。交易为模拟撮合：市价单按盘口逐档成交，限价单能立即成交的部分先吃盘口，剩余挂单在价格触及时按限价成交。账户、订单和币种名称只保存在这台设备的浏览器里。每局初始资金固定 100,000 USDT，可以向鸟银（Bank of Bird）借钱，额度从 1,000,000 USDT 起，净资产越高额度越高，日息 0.3%（年化 109.5%）。行情由带波动聚集、趋势切换和偶发跳变的随机游走模型实时生成，走势由随机种子和管理员的控盘记录唯一决定：关掉页面再打开，行情从离开时接着走，离开期间的行情会补算出来。价格小数位随价格大小自动调整。仅供娱乐演示，不对应任何真实资产，也不构成投资建议。指标按 TradingView 内置指标的算法计算：MA(7,25,99)，BB 布林带(20,2)，MACD(12,26,9)，Stoch(14,1,3)，RSI(14) 及其 14 期均线。Bird币和其他虚拟货币一样 7×24 小时连续交易，没有休市和周末缺口。行情时间和真实时钟同步，1 分钟K线要真的走满 1 分钟才收线；暂停后再继续，会把暂停期间的行情补齐。时间按所选时区显示（含夏令时），K线始终按 UTC 切分，日K从 UTC 0 点开始并按 UTC 日期标注，和币安、TradingView 一致。</p>
 </main>
 <div class="over" id="over" role="alertdialog" aria-modal="true" aria-labelledby="overT" aria-describedby="overMsg" hidden>
   <div class="ovbox">
     <h2 id="overT">游戏结束</h2>
-    <p class="msg err" id="overMsg">鸟银额度已经用完，账户再次爆仓。</p>
+    <p class="msg err" id="overMsg"></p>
     <dl class="asset" id="overStats"></dl>
     <button class="go" id="restart">重新开始游戏</button>
     <button class="btn" id="overHide">先看看行情</button>
@@ -443,14 +488,14 @@ let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let vw=8,off=0,hover=null,hy=null,W=0,Hh=0,AX=70,AX0=70,plotR=0,dirty=true,K={},drag=null;
 /* the price path is fixed by the seed, the start time G and the admin's control events,
    so closing the page and coming back continues the same market, with the time away filled in */
-const EVT=['vol','jmp','tgt','tgtx','spk'];
+const EVT=['vol','jmp','tgt','tgtx','spk','wash'];
 const okEv=e=>e&&Number.isInteger(e.j)&&e.j>=0&&EVT.includes(e.t)&&['v','f','s','p','n','k'].every(x=>e[x]===undefined||Number.isFinite(e[x]));
 // everyone shares one market: same seed, same start time. A save from another start (older versions) drops its events and checkpoint
 const same=saved.g0===G0&&saved.seed===SEED;
 let G=G0,ev=same&&Array.isArray(saved.ev)?saved.ev.filter(okEv):[],evAt=new Map();
 let ck=same&&saved.ck&&Number.isInteger(saved.ck.j)&&Number.isFinite(saved.ck.s)&&saved.ck.st&&Number.isFinite(saved.ck.st.lp)?saved.ck:null;
 let dm=Number.isFinite(saved.dm)&&saved.dm>=0.1&&saved.dm<=100?saved.dm:1;
-const save=()=>{try{localStorage.setItem('birdk-v2',JSON.stringify({tfi,mainI,subI,tzi,seed,mode,depth,coin,acct,orders,oid,g0:G,ev,ck,dm,pos,cfg,mkt,house}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('birdk-v2',JSON.stringify({tfi,mainI,subI,tzi,seed,mode,depth,coin,acct,orders,oid,g0:G,ev,ck,dm,pos,cfg,mkt,house,walls,news}))}catch(e){}};
 
 // main stream: one mulberry32 whose state can be checkpointed; per-step detail uses its own hashed stream
 let rs=0;
@@ -477,9 +522,9 @@ function newMinute(t){
 function spike(e){cur.spkK=e.k+1;cur.spkV=e.v;const a=Math.log(1+e.v);for(let i=0;i<SPK.length;i++){const k=e.k+i;if(k>0&&k<PTS)cur.p[k]+=a*SPK[i]}cur.spk=true}
 function beginStep(j){
   const es=evAt.get(j)||[];
-  for(const e of es){if(e.t==='vol')st.vm=e.v;else if(e.t==='jmp'){st.jf=e.f;st.js=e.s}else if(e.t==='tgt')st.tgt={lp:Math.log(e.p),n:e.n};else if(e.t==='tgtx')st.tgt=null}
+  for(const e of es){if(e.t==='vol')st.vm=e.v;else if(e.t==='jmp'){st.jf=e.f;st.js=e.s}else if(e.t==='tgt')st.tgt={lp:Math.log(e.p),n:e.n};else if(e.t==='tgtx')st.tgt=null;else if(e.t==='wash')st.wash=e.v>1&&e.n>0?{m:e.v,n:e.n}:null}
   if(j%SPM===0)newMinute(G+j/SPM*MIN);
-  const f=1/SPM,z=gauss(),s=0.0011*Math.exp(st.lv)*Math.sqrt(f)*st.vm,lp=st.lp;
+  const f=1/SPM,z=gauss(),s=0.0011*Math.exp(st.lv)*Math.sqrt(f)*st.vm*(st.wash?0.35:1),lp=st.lp;// wash trading: heavy volume, price barely moves
   let r=(st.mu-0.00001*(lp-st.anchor))*f+s*z;
   if(st.jmp){r+=st.jmp;st.jmp=0}
   // pump / dump: steer the remaining distance evenly over the steps left, noise included; land exactly on the last one
@@ -494,14 +539,15 @@ function beginStep(j){
   else for(let k=0;k<=PTS;k++)p[k]=lp+r*k/PTS;
   for(const e of es)if(e.t==='spk')spike(e);
   const hr=((G+Math.floor(j/SPM)*MIN)/3600000)%24;
-  cur.v=f/PTS*55000*Math.exp(0.5*st.lv-lp)*(0.45+0.55*Math.abs(z))*(1+0.35*Math.cos((hr-14)/12*Math.PI))*Math.sqrt(st.vm)*(cur.spk?4:1)*(1+Math.min(15,0.5*Math.max(0,Math.abs(r)-2*s)/s));// pumps, dumps and jumps trade heavy
+  cur.v=(st.wash?st.wash.m:1)*f/PTS*55000*Math.exp(0.5*st.lv-lp)*(0.45+0.55*Math.abs(z))*(1+0.35*Math.cos((hr-14)/12*Math.PI))*Math.sqrt(st.vm)*(cur.spk?4:1)*(1+Math.min(15,0.5*Math.max(0,Math.abs(r)-2*s)/s));// pumps, dumps and jumps trade heavy
+  cur.wash=!!st.wash;if(st.wash&&--st.wash.n<=0)st.wash=null;
   st.lp=lp+r;
 }
 function reveal(k){
   const i=C.length-1,p=cur.p;
   if(!cur.full&&!cur.spk&&cur.k===0&&k===PTS){const x=Math.exp(p[PTS]);C[i]=x;if(x>H[i])H[i]=x;if(x<L[i])L[i]=x;V[i]+=cur.v*PTS;cur.k=PTS;return}
   for(let kk=cur.k+1;kk<=k;kk++){const x=Math.exp(p[kk]);C[i]=x;if(x>H[i])H[i]=x;if(x<L[i])L[i]=x;if(x<tlo)tlo=x;if(x>thi)thi=x;V[i]+=cur.v;
-    if(live){const sk=cur.spkK;tq.push({t:G+(cur.j*PTS+kk)*1000,p:x,d:x-Math.exp(p[kk-1]),v:cur.v,push:cur.push,spk:sk&&kk===sk?cur.spkV:0,reb:sk&&(kk===sk+1||kk===sk+2)?-Math.sign(cur.spkV):0})}}
+    if(live){const sk=cur.spkK;tq.push({t:G+(cur.j*PTS+kk)*1000,p:x,d:x-Math.exp(p[kk-1]),v:cur.v,push:cur.push,w:cur.wash,spk:sk&&kk===sk?cur.spkV:0,reb:sk&&(kk===sk+1||kk===sk+2)?-Math.sign(cur.spkV):0})}}
   if(k>cur.k)cur.k=k;
 }
 // reveal the path up to a wall-clock time, one second at a time
@@ -745,9 +791,6 @@ function draw(){
       ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotR,y);ctx.stroke();ctx.setLineDash([]);
       let ty=y-9;while(used.some(u=>Math.abs(u-ty)<15))ty-=15;used.push(ty);
       ctx.textAlign='right';ctx.fillStyle=col;halo(t,plotR-8,ty)}}
-  // the bank's liquidation price for the whole account
-  {const b=bankLiq();if(b){const y=Math.round(Y(b))+.5;if(y>=mT&&y<=mB){ctx.setLineDash([2,3]);ctx.strokeStyle=K.ink;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotR,y);ctx.stroke();ctx.setLineDash([]);
-    let ty=y-9;while(used.some(u=>Math.abs(u-ty)<15))ty-=15;ctx.textAlign='right';ctx.fillStyle=K.ink;halo(`${acct.rescue?'鸟银爆仓（翻本亏光）':'鸟银爆仓'} ${fp(b)}`,plotR-8,ty)}}}
   // last price line
   const lp=A.c[last],lcol=lp>=(isLine?refP:A.o[last])?K.up:K.down,ly=clamp(Y(lp),mT,mB),lx0=clamp(X(last),0,plotR);
   ctx.setLineDash([4,3]);ctx.strokeStyle=lcol;ctx.beginPath();ctx.moveTo(lx0,Math.round(ly)+.5);ctx.lineTo(plotR,Math.round(ly)+.5);ctx.stroke();ctx.setLineDash([]);
@@ -798,7 +841,7 @@ const sc=saved.coin||{};
 let coin={name:typeof sc.name==='string'&&sc.name.trim()&&sc.name.length<=16?sc.name:'Bird币',sym:SYMRE.test(sc.sym)?sc.sym:'BIRD'};
 let mode=saved.mode==='admin'?'admin':'user',depth=[5,20,50].includes(saved.depth)?saved.depth:20;
 // one game: fixed 100,000 USDT start, Bank of Bird loan (loan) and bad debt (bad), interest accrued to accT, last seen at seen
-const START=100000,LIMIT=1000000,DAYR=0.003,WARN=20000;
+const START=100000,LIMIT=1000000,DAYR=0.003;
 const AK=['usdt','coin','lu','lc','avg','loan','bad','paid','t0','peak','liq','accT','seen','endT'];
 const okAcct=a=>a&&a.v===3&&AK.every(k=>Number.isFinite(a[k]));
 const freshAcct=()=>{const t=Date.now();return{v:3,usdt:START,coin:0,lu:0,lc:0,avg:0,loan:0,bad:0,paid:0,t0:t,peak:START,liq:0,rescue:false,over:false,accT:t,seen:t,endT:0,note:''}};
@@ -811,6 +854,10 @@ let cfg=okCfg(saved.cfg)?saved.cfg:{maxLev:3,q:0.5,fee:0.001,ir:0.1},FEE=cfg.fee
 const okPos=x=>x&&(x.side==='long'||x.side==='short')&&['lev','qty','entry','margin','borrow','t','accT'].every(k=>Number.isFinite(x[k]));
 // house income since the first game: fees, bank interest paid in cash, leverage interest, confiscated margin; bad debt written off on restart
 const okHouse=h=>h&&['fee','bint','lint','liq','badLoss','games'].every(k=>Number.isFinite(h[k]));
+// spoof walls (local, follow the price at a fixed level) and the news feed
+const okWall=w=>w&&(w.side==='bid'||w.side==='ask')&&['id','lvl','usdt','until'].every(k=>Number.isFinite(w[k]));
+let walls=Array.isArray(saved.walls)?saved.walls.filter(okWall):[],wid=walls.reduce((a,w)=>Math.max(a,w.id),0);
+let news=Array.isArray(saved.news)?saved.news.filter(n=>n&&typeof n.x==='string'&&Number.isFinite(n.t)).slice(0,20):[];
 let house=okHouse(saved.house)?saved.house:{fee:0,bint:0,lint:0,liq:0,badLoss:0,games:0};
 let pos=oldOk&&Array.isArray(saved.pos)?saved.pos.filter(okPos).map(x=>{for(const k of ['tp','sl'])if(!(x[k]>0))delete x[k];return x}):[],mkt=saved.mkt==='lev'?'lev':'spot',pside='long';
 let side='buy',otype='limit',otab='open',book={asks:[],bids:[]},bq=new Map(),prevP=null,dirUp=true;
@@ -828,13 +875,24 @@ function buildBook(){
   const u=gB*TK,pt=Math.round(P/u),nq=new Map(),base=1500/P*dm;
   const mk=(k,i)=>{let q=bq.get(k);q=q===undefined||(q<0.01&&Math.random()<.3)?Math.max(0.01,base*Math.exp(1.1*rg())*(1+i/12)):q*(.92+.16*Math.random());q=Math.round(q*100)/100;nq.set(k,q);return{p:+(k*u).toFixed(DP),q,k}};
   const lv=dir=>{const out=[];for(let k=pt+dir,n=0;out.length<50&&n<400;k+=dir,n++)if(lvlOn(k)){const L=mk(k,out.length);if(L.q>=0.01)out.push(L)}return out};
-  book={asks:lv(1),bids:lv(-1)};bq=nq;
+  book={asks:lv(1),bids:lv(-1)};bq=nq;applyWalls();
+}
+/* walls sit on top of the normal size at a fixed level, so they move with the price; a fake wall is pulled
+   as soon as an order reaches its level, a real one fills and shrinks */
+function applyWalls(){
+  const now=Date.now();walls=walls.filter(w=>w.until>now&&w.usdt>=1);
+  for(const w of walls){const a=w.side==='bid'?book.bids:book.asks,L=a[Math.min(w.lvl,a.length)-1];if(!L)continue;
+    const q=Math.round(w.usdt/L.p*100)/100;L.q=Math.round((L.q+q)*100)/100;L.w=(L.w||0)+q;L.fake=L.fake||w.fake;(L.ws||(L.ws=[])).push(w)}
 }
 // fill against the book level by level, up to an optional limit price; dry runs only estimate
 function walk(sd,qty,lim,dry){
   const lv=sd==='buy'?book.asks:book.bids;let f=0,c=0;
   for(const L of lv){if(f>=qty-1e-9)break;if(lim!=null&&(sd==='buy'?L.p>lim+1e-9:L.p<lim-1e-9))break;
-    const q=Math.min(L.q,qty-f);f+=q;c+=q*L.p;if(!dry){L.q=Math.round((L.q-q)*100)/100;bq.set(L.k,L.q)}}
+    if(L.fake&&L.w){if(dry){const q=Math.min(L.q-L.w,qty-f);if(q>0){f+=q;c+=q*L.p}continue}
+      walls=walls.filter(w=>!L.ws.includes(w));L.q=Math.round((L.q-L.w)*100)/100;L.w=0;L.fake=false;wallNote='假墙被撤：有人吃到了它所在的那一档'}
+    const q=Math.min(L.q,qty-f);if(q<=0)continue;f+=q;c+=q*L.p;
+    if(!dry){if(L.w){let rest=Math.min(L.w,q);L.w-=rest;for(const w of L.ws){const t=Math.min(w.usdt/L.p,rest);w.usdt-=t*L.p;rest-=t}}
+      L.q=Math.round((L.q-q)*100)/100;bq.set(L.k,Math.max(0,Math.round((L.q-(L.w||0))*100)/100))}}
   if(!dry){book.asks=book.asks.filter(L=>L.q>=0.01);book.bids=book.bids.filter(L=>L.q>=0.01)}
   return{filled:f,cost:c};
 }
@@ -860,45 +918,44 @@ function matchResting(lo,hi){
 function market(lo,hi){matchResting(lo,hi);posCheck(lo,hi);bank(lo,hi);renderPos();buildBook();renderBook();renderTrade();if(otype==='market')updateForm()}
 
 /* ---------- Bank of Bird ---------- */
-const debt=()=>acct.loan+acct.bad,credit=()=>Math.max(0,LIMIT-debt());
+const debt=()=>acct.loan+acct.bad,
+  // acct.bad is old debt from rounds that were lost; acct.ex is the part left by a big player, it is still owed and bears interest, but does not use up the basic LIMIT, so there is always money for a comeback.
+  // acct.due is the interest inside the debt
+  exBad=()=>Math.min(acct.ex||0,acct.bad),credit=()=>Math.max(0,limit()-debt(),LIMIT-(debt()-exBad()));
+// credit line: net worth rounded to its first digit, times 10. Net worth excludes borrowed money, so borrowing cannot raise it. Never under LIMIT, so a player who blew up can still come back
+function limitOf(n){if(!isFinite(n)||n<1)return LIMIT;let m=1;while(n/m>=10)m*=10;return Math.max(LIMIT,Math.floor(n/m+0.5)*m*10)}
+function limit(){return limitOf(worth(C[C.length-1]))}
 const posEq=(lo,hi)=>pos.reduce((a,x)=>a+Math.max(0,eqOf(x,x.side==='long'?lo:hi)),0);
 // assets at the worst prices of the tick: coins and longs at the low, shorts at the high
 const assetsW=(lo,hi)=>acct.usdt+acct.lu+(acct.coin+acct.lc)*lo+posEq(lo,hi);
 const assets=p=>assetsW(p,p),worth=p=>assets(p)-debt();
 const dur=ms=>{const m=Math.floor(ms/MIN),d=Math.floor(m/1440),h=Math.floor(m/60)%24;return d?`${d} 天 ${h} 小时`:h?`${h} 小时 ${m%60} 分`:`${m%60} 分钟`};
-// 0.3% a day on all debt, in at most hourly slices so unpaid interest compounds; paid from available USDT, the rest is added to the debt
+// 0.3% a day on all debt, in at most hourly slices so it compounds. It is added to the debt; the bank cannot reach into the exchange account
 function accrue(to){
   while(acct.accT<to){const dt=Math.min(to-acct.accT,3600000);acct.accT+=dt;const D=debt();if(D<=0)continue;
-    const it=D*DAYR*dt/86400000,pay=Math.min(acct.usdt,it),rest=it-pay;acct.usdt-=pay;house.bint+=pay;acct.paid+=it;
-    if(rest>0){const f=acct.loan/D;acct.loan+=rest*f;acct.bad+=rest*(1-f)}}
+    const it=D*DAYR*dt/86400000,f=1+it/D;acct.ex=exBad()*f;acct.loan*=f;acct.bad*=f;acct.due=(acct.due||0)+it;acct.paid+=it}
 }
-// forced liquidation: cancel every order, sell all coin at the trigger price, repay; what is still owed becomes bad debt
-function blowUp(pe,ph,why){
+// principal the player could not pay back even by handing over everything
+const shortfall=()=>Math.max(0,debt()-(acct.due||0)-assets(C[C.length-1]));
+// the borrowed money is gone: what is owed becomes old debt. Nothing is sold
+function bust(){
+  acct.note=`借的钱亏光了，${fq(acct.loan)} USDT 欠款记为旧债。`;
+  acct.bad+=acct.loan;acct.loan=0;acct.rescue=true;if(acct.big)acct.ex=acct.bad;acct.big=false;
+  if(credit()>=1)note('bMsg',acct.note+`还能借 ${fq(credit())} USDT 翻本。`,true);
+  save();
+}
+function gameOver(quit){
   for(const o of orders)if(o.status==='open')cancel(o.id);
-  const np=pos.length;for(const x of [...pos])closePos(x,x.side==='long'?pe:ph,'bank');
-  const q=acct.coin;
-  if(q>=0.005){const c=q*pe;acct.usdt+=c*(1-FEE);house.fee+=c*FEE;orders.unshift({id:++oid,t:Date.now(),side:'sell',type:'liq',price:pe,qty:q,filled:q,cost:c,fee:c*FEE,status:'filled'})}
-  acct.coin=0;acct.avg=0;
-  let c=acct.usdt;const a=Math.min(c,acct.loan);acct.loan-=a;c-=a;const b=Math.min(c,acct.bad);acct.bad-=b;c-=b;
-  const add=acct.loan;acct.bad+=acct.loan;acct.loan=0;acct.usdt=c;acct.liq++;acct.rescue=true;
-  acct.note=`${why}：${np?`${np} 个逐仓仓位按最差价平掉，`:''}${q>=0.005?`持有的 ${fq(q)} ${coin.sym} 按 ${fp(pe)} 强平，`:''}坏账增加 ${fq(add)} USDT。`;
-  if(credit()<=0)return gameOver();
-  note('bMsg',acct.note+`剩余额度 ${fq(credit())} USDT，可以继续借钱翻本。`,true);
+  acct.over=true;acct.quit=!!quit;acct.endT=Date.now();save();showOver(true);
 }
-function gameOver(){
-  for(const o of orders)if(o.status==='open')cancel(o.id);
-  acct.over=true;acct.endT=Date.now();save();showOver(true);
-}
-// checked on every tick with the lowest price since the last one, so a spike counts even if the price snaps back
+// checked on every tick at its worst prices; the bank only keeps the books, it never sells anything
 function bank(lo,hi){
   if(acct.over)return;
-  const now=Date.now(),p=C[C.length-1],pe=Math.min(lo,p),ph=Math.max(hi,p),aw=()=>assetsW(pe,ph);
+  const now=Date.now(),p=C[C.length-1],aw=assetsW(Math.min(lo,p),Math.max(hi,p));
   accrue(now);
-  if(!acct.rescue){if(debt()>0&&aw()-debt()<=0)blowUp(pe,ph,'鸟银爆仓')}
-  else if(acct.loan>0&&aw()<Math.max(1,acct.loan*0.01))blowUp(pe,ph,'翻本的钱亏光了，再次爆仓');
-  if(acct.over)return;
-  if(acct.rescue&&credit()<=0&&aw()<1)return gameOver();
-  if(acct.rescue&&worth(p)>0){acct.rescue=false;acct.note='翻本成功，净资产回到正数。'}
+  if(acct.loan>0&&aw<Math.max(1,acct.loan*0.01))bust();
+  if(debt()>0&&aw<1&&credit()<1){gameOver();return banner()}
+  if(acct.rescue&&worth(p)>0){acct.rescue=false;acct.note=''}
   const w=worth(p);if(w>acct.peak)acct.peak=w;
   acct.seen=now;if(now-lastSave>5000){lastSave=now;save()}
   banner();
@@ -908,7 +965,7 @@ function borrow(){
   const x=Math.floor(num('bAmt')*100+1e-6)/100,cr=credit();
   if(!(x>=0.01))return note('bMsg','请输入借款金额',true);
   if(x>cr+1e-6)return note('bMsg',`超出剩余额度：最多还能借 ${fq(cr)} USDT`,true);
-  acct.loan+=x;acct.usdt+=x;$('bAmt').value='';save();renderTrade();updateForm();banner();
+  acct.loan+=x;acct.usdt+=x;if(debt()-exBad()>LIMIT+0.01)acct.big=true;$('bAmt').value='';save();renderTrade();updateForm();banner();
   note('bMsg',`已从鸟银借入 ${fq(x)} USDT，每天利息约 ${fq(debt()*DAYR)} USDT。`);
 }
 function repay(){
@@ -917,26 +974,35 @@ function repay(){
   if(debt()<0.005)return note('bMsg','没有欠款',true);
   x=Math.min(x,debt());
   if(x>acct.usdt+1e-6)return note('bMsg',`USDT 可用不足：可用 ${fq(acct.usdt)}，需要先卖出持币`,true);
+  const it=Math.min(x,acct.due||0);acct.due=(acct.due||0)-it;house.bint+=it;
   acct.usdt-=x;const a=Math.min(x,acct.loan);acct.loan-=a;acct.bad=Math.max(0,acct.bad-(x-a));
-  if(debt()<0.005){acct.loan=0;acct.bad=0}
+  if(debt()<0.005){acct.loan=0;acct.bad=0;acct.due=0}
+  acct.ex=exBad();if(debt()-acct.ex<=LIMIT)acct.big=false;
   $('bAmt').value='';save();renderTrade();updateForm();banner();
   note('bMsg',debt()?`已还款 ${fq(x)} USDT，还欠 ${fq(debt())} USDT。`:`已还清全部欠款。`);
 }
 function banner(){
   const el=$('banner'),p=C[C.length-1],w=worth(p);let cls='',h='';
-  if(acct.over){cls='bad';h=`<span><b>游戏结束</b>：鸟银额度已用完，账户再次爆仓。交易和借款已停用。</span><button class="btn" data-restart>重新开始游戏</button>`}
-  else if(acct.rescue){cls='warn';h=`<span><b>翻本中</b>：已爆仓 ${acct.liq} 次，净资产 ${fq(w)} USDT，坏账 ${fq(acct.bad)}，剩余额度 ${fq(credit())}。${esc(acct.note)}</span>`}
+  if(acct.over){cls='bad';h=`<span><b>游戏结束</b>：${overText()}交易和借款已停用。</span><button class="btn" data-restart>重新开始游戏</button>`}
   else if(pos.some(x=>mRatio(x,p)>=0.8)){const x=pos.reduce((a,b)=>mRatio(b,p)>mRatio(a,p)?b:a);cls='warn';h=`<span><b>强平预警</b>：${lname(x)} 仓位保证金比率 ${Math.min(999,mRatio(x,p)*100).toFixed(1)}%，到 100% 会在 ${fp(liqPx(x))} 被强平。可以追加保证金或平仓。</span>`}
-  else if(w<WARN){cls='warn';h=`<span><b>风险提示</b>：净资产只剩 ${fq(w)} USDT，低于 20,000。净资产 ≤ 0 时鸟银会强平全部持仓。</span>`}
+  else if(acct.rescue){cls='warn';h=`<span><b>翻本中</b>：净资产 ${fq(w)} USDT，旧债 ${fq(acct.bad)}，还能借 ${fq(credit())}。${esc(acct.note)}</span>`}
+  else if(w<0){cls='warn';h=`<span><b>资不抵债</b>：资产 ${fq(assets(p))} USDT，欠鸟银 ${fq(debt())} USDT。鸟银不会强平，可以继续交易。</span>`}
   el.hidden=!cls;el.className='banner '+cls;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}
-  const off=acct.over;for(const id of ['fGo','bBorrow','bRepay','pGo'])$(id).disabled=off;
+  const off=acct.over;for(const id of ['fGo','bBorrow','bRepay','pGo','giveUp'])$(id).disabled=off;
 }
+const overText=()=>acct.quit?'你认输了。':'资产亏光，鸟银的额度也借完了。';
 function showOver(on){
-  if(on){const p=C[C.length-1];
-    $('overStats').innerHTML=[['存活时长',dur(acct.endT-acct.t0)],['最高净资产',fq(acct.peak)+' USDT'],['爆仓次数',acct.liq+' 次'],['最终坏账',fq(acct.bad)+' USDT'],['累计利息',fq(acct.paid)+' USDT']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+  if(on){$('overMsg').textContent=overText();const p=C[C.length-1];
+    $('overStats').innerHTML=[['存活时长',dur(acct.endT-acct.t0)],['最高净资产',fq(acct.peak)+' USDT'],['爆仓次数',acct.liq+' 次'],['最终欠款',fq(debt())+' USDT'],['累计利息',fq(acct.paid)+' USDT']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
   $('over').hidden=!on;if(on)$('restart').focus();
 }
-function restart(){if(acct.bad>0)house.badLoss+=acct.bad;house.games++;acct=freshAcct();orders=[];pos=[];note('pMsg','');renderPos();note('bMsg','');note('fMsg','');save();showOver(false);renderOrders();renderTrade();updateForm();banner()}
+let giveArm=0;
+function giveUp(){
+  if(acct.over)return;
+  if(Date.now()-giveArm>6000){giveArm=Date.now();return note('gMsg','认输会结束这一局，账户重置为 100,000 USDT。6 秒内再点一次确认。',true)}
+  giveArm=0;$('gMsg').textContent='';gameOver(true);banner();
+}
+function restart(){house.badLoss+=shortfall();house.games++;giveArm=0;$('gMsg').textContent='';acct=freshAcct();orders=[];pos=[];note('pMsg','');renderPos();note('bMsg','');note('fMsg','');save();showOver(false);renderOrders();renderTrade();updateForm();banner()}
 
 /* the tape: each second's volume split into a few trades, mostly on the side the price moved.
    A pump or dump adds large market orders in its direction, a spike one huge order at its tip
@@ -946,7 +1012,9 @@ function makeTrades(){
   for(const x of tq){
     const u=1500/x.p*dm,up=x.d>0?0.72:x.d<0?0.28:0.5,n=Math.random()<0.15?0:1+Math.floor(Math.random()*3),w=[];let sum=0;
     for(let i=0;i<n;i++){const a=Math.exp(1.2*rg());w.push(a);sum+=a}
-    for(const a of w)tapeAdd(x.t,x.p,x.v*a/sum,Math.random()<up);
+    // wash trades come in matched pairs: the same size bought and sold at the same price
+    if(x.w)for(const a of w){const q=x.v*a/sum/2;tapeAdd(x.t,x.p,q,true);tapeAdd(x.t,x.p,q,false)}
+    else for(const a of w)tapeAdd(x.t,x.p,x.v*a/sum,Math.random()<up);
     if(x.push&&Math.random()<0.35)tapeAdd(x.t,x.p,u*Math.exp(2.5+2*Math.random()),x.push>0);
     if(x.spk)tapeAdd(x.t,x.p,u*Math.exp(4.5+Math.random()),x.spk>0);
     if(x.reb)for(let i=1+(Math.random()<0.5);i>0;i--)tapeAdd(x.t,x.p,u*Math.exp(2+1.5*Math.random()),x.reb>0);
@@ -956,6 +1024,13 @@ function makeTrades(){
 const hms=t=>{const d=new Date(t+tzOff(t)*MIN);return`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`};
 function renderTape(){
   $('tape').innerHTML=tape.slice(0,40).map(x=>`<div class="row"><span class="${x.b?'u':'d'}">${fp(x.p)}</span><span>${fq(x.q)}</span><span>${hms(x.t)}</span></div>`).join('')||'<p class="sm">等待成交…</p>';
+}
+function renderNews(){
+  const el=$('news');el.hidden=!news.length;if(!news.length)return;
+  const tag=n=>n.k==='good'?'<b class="u">【利好】</b>':n.k==='bad'?'<b class="d">【利空】</b>':'';
+  const line=n=>`<time>${ftS(n.t)}</time>${tag(n)}${esc(n.x)}`;
+  $('newsTop').innerHTML='<b>快讯</b>'+line(news[0])+(news.length>1?`<span class="sm"> · 共 ${news.length} 条</span>`:'');
+  $('newsList').innerHTML=news.slice(1).map(n=>`<li>${line(n)}</li>`).join('');
 }
 function renderBook(){
   const a=book.asks.slice(0,depth),b=book.bids.slice(0,depth);let ca=0,cb=0;
@@ -973,9 +1048,9 @@ function renderTrade(){
   const nws=`<span class="${nw>=0?'':'d'}">${fq(nw)}</span>`,life=dur((acct.over?acct.endT:Date.now())-acct.t0);
   $('aSum').innerHTML=kv([['净资产 (USDT)',nws],['总盈亏 (对比 100,000)',pl],['总资产 (USDT)',fq(val)],['逐仓权益 (USDT)',fq(posEq(p,p))],['本局已玩',life]]);
   $('aSpot').innerHTML=kv([['USDT 可用',fq(acct.usdt)],['USDT 冻结',fq(acct.lu)],[sy+' 可用',fq(acct.coin)],[sy+' 冻结',fq(acct.lc)],['持仓均价',acct.avg?fp(acct.avg):'—'],['持币市值 (USDT)',fq(held*p)]]);
-  $('aBank').innerHTML=kv([['剩余额度',fq(credit())],['借款',fq(acct.loan)],['坏账',`<span class="${acct.bad>0?'d':''}">${fq(acct.bad)}</span>`],['每天利息',fq(debt()*DAYR)],['累计利息',fq(acct.paid)],['爆仓次数',acct.liq+' 次']]);
+  $('aBank').innerHTML=kv([['总额度',fq(limit())],['剩余额度',fq(credit())],['借款',fq(acct.loan)],['旧债',`<span class="${acct.bad>0?'d':''}">${fq(acct.bad)}</span>`],['每天利息',fq(debt()*DAYR)],['累计利息',fq(acct.paid)],['爆仓次数',acct.liq+' 次']]);
   const open=orders.filter(o=>o.status==='open').length,done=orders.filter(o=>o.filled>0).length;
-  $('adminView').innerHTML=kv([['用户净资产 (USDT)',nws],['用户总盈亏',pl],['用户总资产',fq(val)],['用户持仓 ('+sy+')',fq(held)],['鸟银借款 / 坏账',fq(acct.loan)+' / '+fq(acct.bad)],['剩余额度',fq(credit())],['逐仓仓位',pos.length+' 个，权益 '+fq(posEq(p,p))],['爆仓次数',acct.liq+' 次'+(acct.over?'（已结束）':acct.rescue?'（翻本中）':'')],['本局已玩',life],['当前委托 / 有成交',open+' / '+done]]);
+  $('adminView').innerHTML=kv([['用户净资产 (USDT)',nws],['用户总盈亏',pl],['用户总资产',fq(val)],['用户持仓 ('+sy+')',fq(held)],['鸟银借款 / 旧债',fq(acct.loan)+' / '+fq(acct.bad)],['总额度 / 剩余',fq(limit())+' / '+fq(credit())],['逐仓仓位',pos.length+' 个，权益 '+fq(posEq(p,p))],['爆仓次数',acct.liq+' 次'+(acct.over?'（已结束）':acct.rescue?'（翻本中）':'')],['本局已玩',life],['当前委托 / 有成交',open+' / '+done]]);
   $('fAvail').textContent=side==='buy'?fq(acct.usdt)+' USDT':fq(acct.coin)+' '+coin.sym;
   for(const id of ['aSum','aSpot','aBank','adminView'])fitDl($(id));
 }
@@ -1032,7 +1107,7 @@ function closePos(x,px,why){
   const liq=why==='liq',f=liq?0:cost*FEE,back=liq?0:Math.max(0,x.margin+upnl(x,px)-f);
   house.fee+=f;if(liq)house.liq+=Math.max(0,eqOf(x,px));
   acct.usdt+=back;pos=pos.filter(y=>y!==x);tapeAdd(Date.now(),px,x.qty,sd==='buy');
-  orders.unshift({id:++oid,t:Date.now(),side:sd,type:'pc',lbl:(liq?'逐仓强平 ':why==='bank'?'鸟银强平 ':why==='tp'?'止盈平':why==='sl'?'止损平':'平')+lname(x),price:why?px:null,qty:x.qty,filled:x.qty,cost,fee:f,fu:1,pnl:back-x.margin,status:'filled'});keepOrders();
+  orders.unshift({id:++oid,t:Date.now(),side:sd,type:'pc',lbl:(liq?'逐仓强平 ':why==='tp'?'止盈平':why==='sl'?'止损平':'平')+lname(x),price:why?px:null,qty:x.qty,filled:x.qty,cost,fee:f,fu:1,pnl:back-x.margin,status:'filled'});keepOrders();
   return back-x.margin;
 }
 // every tick: interest on the borrowed part comes out of the margin, then the tick's low (longs) or high (shorts) is checked against the liquidation price
@@ -1043,7 +1118,7 @@ function posCheck(lo,hi){
     const dt=now-x.accT;if(dt>0){const it=x.borrow*cfg.ir*dt/(365*86400000);x.margin-=it;house.lint+=it;x.accT=now}
     // a stop between the price and the liquidation line is reached first on the way there
     const lp=liqPx(x),up=x.side==='long',past=v=>v>0&&(up?l<=v:h>=v),slFirst=x.sl&&(up?x.sl>lp:x.sl<lp);
-    if(past(lp)&&!slFirst){hit.push([x,lp]);closePos(x,lp,'liq')}
+    if(past(lp)&&!slFirst){hit.push([x,lp]);acct.liq++;closePos(x,lp,'liq')}
     else if(past(x.sl))ts.push([x,x.sl,'sl',closePos(x,x.sl,'sl')]);
     else if(x.tp&&(up?h>=x.tp:l<=x.tp))ts.push([x,x.tp,'tp',closePos(x,x.tp,'tp')]);
   }
@@ -1108,21 +1183,9 @@ function syncCfg(){
   updatePForm();
 }
 /* ---------- house (庄家) view ---------- */
-// the price at which the bank would liquidate the player: net worth reaches 0, or in 翻本 mode assets fall under 1% of the loan
-function bankLiq(){
-  if(acct.over||(acct.rescue?acct.loan<=0:debt()<=0))return null;
-  const p=C[C.length-1],f=acct.rescue?(x=>assets(x)-Math.max(1,acct.loan*0.01)):(x=>worth(x));
-  if(f(p)<=0)return p;
-  const up=f(p*1.01)<f(p);// short-heavy accounts lose as the price rises
-  let a=p,b=up?p*100:0;if(f(b)>0)return null;
-  for(let i=0;i<60;i++){const m=(a+b)/2;if(f(m)>0)a=m;else b=m}
-  return b;
-}
 function targets(){
   const out=pos.map(x=>({k:'p'+x.id,name:'逐仓 '+lname(x),size:`${fq(x.qty)} ${coin.sym}`,price:liqPx(x),what:`没收剩余保证金，玩家亏掉 ${fq(Math.max(0,x.margin))}`}));
   for(const x of pos)for(const [k,v] of [['sl',x.sl],['tp',x.tp]])if(v)out.push({k:k+x.id,name:(k==='sl'?'止损 ':'止盈 ')+lname(x),size:`${fq(x.qty)} ${coin.sym}`,price:v,what:`按 ${fp(v)} 平仓，玩家${tsPnl(x,v)>=0?'赚':'亏'} ${fq(Math.abs(tsPnl(x,v)))}`});
-  const b=bankLiq();
-  if(b)out.push({k:'bank',name:acct.rescue?'鸟银爆仓线（翻本亏光）':'鸟银爆仓线',size:`欠款 ${fq(debt())}`,price:b,what:'撤单、强平全部持仓，还不清的记坏账'+(credit()<=0?'；额度已满，会直接结束游戏':'')});
   return out.filter(t=>t.price>0);
 }
 const hNote=(t,err)=>note('hMsg',t,err);
@@ -1136,14 +1199,14 @@ function spikeTo(target,name){
 let hKey='';
 function renderHouse(){
   if(mode!=='admin')return;
-  const p=C[C.length-1],nw=worth(p),bad=house.badLoss+acct.bad,inc=house.fee+house.bint+house.lint+house.liq,net=inc-bad;
+  const p=C[C.length-1],nw=worth(p),bad=house.badLoss+shortfall(),inc=house.fee+house.bint+house.lint+house.liq,net=inc-bad;
   const kv=rows=>rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const sg=v=>`<span class="${v>=0?'u':'d'}">${v>=0?'+':''}${fq(v)}</span>`;
   $('hSum').innerHTML=kv([['庄家净收入',sg(net)],['手续费',fq(house.fee)],['鸟银利息（已收现金）',fq(house.bint)],['杠杆借款利息',fq(house.lint)],['强平没收保证金',fq(house.liq)],['坏账亏损',`<span class="${bad>0?'d':''}">${fq(bad)}</span>`],['玩家本局盈亏',sg(nw-START)],['第几局',(house.games+1)+' 局']]);
   fitDl($('hSum'));
-  const ts=targets(),key=ts.map(t=>t.k).join(',');
+  const ts=targets(),key=ts.map(t=>t.k).join(',')||'none';
   if(key!==hKey){hKey=key;
-    $('hBody').innerHTML=ts.map(t=>`<tr data-k="${t.k}"><td data-l="对象">${t.name}</td><td data-l="规模">${t.size}</td><td data-l="触发价"></td><td data-l="距现价"></td><td data-l="会发生什么">${t.what}</td><td><button class="btn" data-sp="${t.k}">插针到这里</button></td></tr>`).join('')||'<tr><td colspan="6">玩家现在没有会被强平的仓位或欠款。</td></tr>'}
+    $('hBody').innerHTML=ts.map(t=>`<tr data-k="${t.k}"><td data-l="对象">${t.name}</td><td data-l="规模">${t.size}</td><td data-l="触发价"></td><td data-l="距现价"></td><td data-l="会发生什么">${t.what}</td><td><button class="btn" data-sp="${t.k}">插针到这里</button></td></tr>`).join('')||'<tr><td colspan="6">玩家现在没有会被强平的仓位。</td></tr>'}
   for(const tr of $('hBody').querySelectorAll('tr[data-k]')){const t=ts.find(x=>x.k===tr.dataset.k);if(!t)continue;const d=(t.price/p-1)*100;
     tr.children[2].textContent=fp(t.price);tr.children[3].textContent=`${d>=0?'+':''}${d.toFixed(Math.abs(d)<1?2:1)}%`;tr.children[3].className=d<0?'d':'u';
     if(tr.children[4].textContent!==t.what)tr.children[4].textContent=t.what}
@@ -1232,7 +1295,7 @@ $('pPct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   $('pMargin').value=(Math.floor(acct.usdt*f/(1+L*FEE)*0.998*100)/100).toFixed(2);updatePForm()});
 $('pGo').addEventListener('click',openPos);
 $('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;const t=targets().find(x=>x.k===b.dataset.sp);if(t)spikeTo(t.price,t.name)});
-$('hNear').addEventListener('click',()=>{const p=C[C.length-1],ts=targets();if(!ts.length)return hNote('玩家现在没有会被强平的仓位或欠款。');const t=ts.reduce((a,b)=>Math.abs(b.price/p-1)<Math.abs(a.price/p-1)?b:a);spikeTo(t.price,t.name)});
+$('hNear').addEventListener('click',()=>{const p=C[C.length-1],ts=targets();if(!ts.length)return hNote('玩家现在没有会被强平的仓位。');const t=ts.reduce((a,b)=>Math.abs(b.price/p-1)<Math.abs(a.price/p-1)?b:a);spikeTo(t.price,t.name)});
 $('cQ').addEventListener('input',cfgPreview);
 let cfgArm='';
 $('posBody').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-close]'),ts=e.target.closest('[data-ts]');if(ts)setTs(+ts.dataset.ts);if(a)addMargin(+a.dataset.add);if(c)closeOne(+c.dataset.close)});
@@ -1247,7 +1310,7 @@ $('cfgForm').addEventListener('submit',e=>{e.preventDefault();
 $('bBorrow').addEventListener('click',borrow);$('bRepay').addEventListener('click',repay);
 $('bMax').addEventListener('click',()=>{$('bAmt').value=(Math.floor(credit()*100)/100).toFixed(2)});
 $('bAll').addEventListener('click',()=>{$('bAmt').value=(Math.ceil(debt()*100)/100).toFixed(2)});
-$('restart').addEventListener('click',restart);
+$('restart').addEventListener('click',restart);$('giveUp').addEventListener('click',giveUp);
 $('overHide').addEventListener('click',()=>showOver(false));
 $('banner').addEventListener('click',e=>{if(e.target.closest('[data-restart]'))restart()});
 $('resetAcct').addEventListener('click',()=>{restart();note('rMsg','用户账户已重置为 100,000 USDT，新的一局开始了。')});
@@ -1263,8 +1326,10 @@ const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600);return(h?h
 let spd='up';
 function addEv(e){ev.push(e);if(!evAt.has(e.j))evAt.set(e.j,[]);evAt.get(e.j).push(e);save()}
 // what the controls are set to: the live state plus any change still waiting for the next step
-function setting(){const s={vm:st.vm,jf:st.jf,js:st.js,tgt:st.tgt?{lp:st.tgt.lp,n:st.tgt.n,wait:false}:null};
-  for(const e of ev)if(e.j>cur.j){if(e.t==='vol')s.vm=e.v;else if(e.t==='jmp'){s.jf=e.f;s.js=e.s}else if(e.t==='tgt')s.tgt={lp:Math.log(e.p),n:e.n,wait:true};else if(e.t==='tgtx')s.tgt=null}
+function setting(){const s={vm:st.vm,jf:st.jf,js:st.js,tgt:st.tgt?{lp:st.tgt.lp,n:st.tgt.n,wait:false}:null,wash:st.wash?{m:st.wash.m,n:st.wash.n,wait:false}:null};
+  // pending changes in the order they will happen; for pumps and dumps show the next one to start
+  let nextT=false;
+  for(const e of ev.filter(e=>e.j>cur.j).sort((a,b)=>a.j-b.j)){if(e.t==='vol')s.vm=e.v;else if(e.t==='jmp'){s.jf=e.f;s.js=e.s}else if(e.t==='tgt'){if(!nextT)s.tgt={lp:Math.log(e.p),n:e.n,wait:true,j:e.j};nextT=true}else if(e.t==='tgtx'){if(!nextT)s.tgt=null;nextT=true}else if(e.t==='wash')s.wash=e.v>1&&e.n>0?{m:e.v,n:e.n,wait:true}:null}
   return s}
 function showOut(){
   $('vmOut').textContent=fx(vmTo(+$('vmIn').value));
@@ -1275,13 +1340,21 @@ function showOut(){
 function syncCtl(){const s=setting();
   $('vmIn').value=vmFrom(s.vm);$('jfIn').value=Math.round(s.jf*2);$('jsIn').value=Math.round(s.js*2);$('dmIn').value=dmFrom(dm);
   press2('vmPre','v',String(s.vm));press2('spDir','d',spd);
-  if(!$('tgtP').value)$('tgtP').value=fp(C[C.length-1]);
+  if(!$('tgtP').value)$('tgtP').value=fp(C[C.length-1]);if(!$('pcP').value)$('pcP').value=fp(C[C.length-1]);
+  press2('wSide','w',wside);press2('nKind','n',nkind);press2('pcTf','m',String(pcM));press2('pcLead','s',String(pcL));
   showOut();renderCtl()}
 function renderCtl(){const s=setting(),p=C[C.length-1];
   $('ctlState').textContent=`当前 ${fp(p)} · 波动率 ${fx(st.vm)}`;
   if(s.tgt){const tp=Math.exp(s.tgt.lp),up=tp>=p,left=s.tgt.wait?s.tgt.n*10:(s.tgt.n-1)*10+(PTS-cur.k);
-    $('tgtS').textContent=`${s.tgt.wait?'即将开始':'进行中'}：${up?'拉':'砸'}向 ${fp(tp)}（${up?'+':''}${((tp/p-1)*100).toFixed(1)}%），还剩 ${mmss(left)}`}
-  else $('tgtS').textContent='没有进行中的拉盘或砸盘。到达目标价后，价格会以新价位为中心继续波动。'}
+    $('tgtS').textContent=`${s.tgt.wait?(s.tgt.j>cur.j+1?mmss((s.tgt.j-cur.j-1)*10+PTS-cur.k)+' 后开始':'即将开始'):'进行中'}：${up?'拉':'砸'}向 ${fp(tp)}（${up?'+':''}${((tp/p-1)*100).toFixed(1)}%），还剩 ${mmss(left)}`}
+  else $('tgtS').textContent='没有进行中的拉盘或砸盘。到达目标价后，价格会以新价位为中心继续波动。';
+  $('wsS').textContent=s.wash?`${s.wash.wait?'即将开始':'进行中'}：成交量 ${fx(s.wash.m)}，还剩 ${mmss(s.wash.wait?s.wash.n*10:s.wash.n*10+(PTS-cur.k))}。价格波动降到约三分之一。`:'没有在刷量。刷量时成交量放大、价格几乎不动，成交明细里是成对的买卖单。';
+  const now=Date.now();
+  $('wS').textContent=[walls.filter(w=>w.until>now).map(w=>`${w.side==='bid'?'买墙':'卖墙'} 第 ${w.lvl} 档 ${fq(w.usdt)} USDT${w.fake?'（假）':''}，还剩 ${mmss((w.until-now)/1000)}`).join('；')||'没有挂墙，墙会跟着价格走，始终在你选的那一档',wallNote].filter(Boolean).join('。')+'。';
+  const m=pcM,tc=(Math.floor(now/(m*MIN))+1)*m*MIN;
+  $('pcS').textContent=`这根 ${PCN[m]} K 线 ${hms(tc)} 收盘，还剩 ${mmss((tc-now)/1000)}。`}
+let wallNote='',wside='bid',pcM=60,pcL=60;
+const PCN={60:'1时',240:'4时',1440:'日'};
 const ctlNote=(t,err)=>note('ctlMsg',t,err);
 function setVol(v){addEv({j:cur.j+1,t:'vol',v});press2('vmPre','v',String(v));renderCtl();ctlNote(`波动率改为 ${fx(v)}，10 秒内生效。`)}
 $('vmPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;$('vmIn').value=vmFrom(v);showOut();setVol(v)});
@@ -1296,6 +1369,38 @@ $('tgtGo').addEventListener('click',()=>{const p=num('tgtP'),m=Math.round(num('t
   if(!(m>=1&&m<=10080))return ctlNote('用时需要在 1 到 10080 分钟（7 天）之间',true);
   addEv({j:cur.j+1,t:'tgt',p,n:m*SPM});renderCtl();ctlNote(`开始${p>=C[C.length-1]?'拉盘':'砸盘'}：${m} 分钟内走到 ${fp(p)}。`)});
 $('tgtX').addEventListener('click',()=>{if(!setting().tgt)return ctlNote('现在没有进行中的拉盘或砸盘。');addEv({j:cur.j+1,t:'tgtx'});renderCtl();ctlNote('已停止，价格从当前位置继续随机波动。')});
+/* spoof walls */
+$('wSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wside=b.dataset.w;press2('wSide','w',wside)});
+$('wGo').addEventListener('click',()=>{const lvl=Math.round(num('wLvl')),usdt=num('wAmt'),m=Math.round(num('wMin'));
+  if(!(lvl>=1&&lvl<=50))return ctlNote('档位需要在 1 到 50 之间',true);
+  if(!(usdt>=1&&usdt<=1e10))return ctlNote('金额需要在 1 到 100 亿 USDT 之间',true);
+  if(!(m>=1&&m<=1440))return ctlNote('持续时间需要在 1 到 1440 分钟之间',true);
+  const fake=$('wFake').checked;walls.push({id:++wid,side:wside,lvl,usdt,until:Date.now()+m*MIN,fake});wallNote='';save();buildBook();renderBook();renderCtl();
+  ctlNote(`已在${wside==='bid'?'买':'卖'}盘第 ${lvl} 档挂出 ${fq(usdt)} USDT 的${fake?'假':''}${wside==='bid'?'买墙':'卖墙'}，${m} 分钟后自动撤掉。`)});
+$('wX').addEventListener('click',()=>{if(!walls.length)return ctlNote('现在没有挂墙。');walls=[];wallNote='';save();buildBook();renderBook();renderCtl();ctlNote('墙已全部撤掉。')});
+/* wash trading */
+$('wsQ').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('wsM').value=parseInt(b.textContent)});
+$('wsGo').addEventListener('click',()=>{const v=num('wsM'),m=Math.round(num('wsT'));
+  if(!(v>=2&&v<=50))return ctlNote('成交量倍数需要在 2 到 50 之间',true);
+  if(!(m>=1&&m<=1440))return ctlNote('持续时间需要在 1 到 1440 分钟之间',true);
+  addEv({j:cur.j+1,t:'wash',v,n:m*SPM});renderCtl();ctlNote(`开始对倒刷量：${m} 分钟内成交量放大到 ${fx(v)}，价格几乎不动。`)});
+$('wsX').addEventListener('click',()=>{if(!setting().wash)return ctlNote('现在没有在刷量。');addEv({j:cur.j+1,t:'wash',v:1,n:0});renderCtl();ctlNote('已停止刷量。')});
+/* news */
+let nkind='good';
+$('nKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nkind=b.dataset.n;press2('nKind','n',nkind)});
+$('nGo').addEventListener('click',()=>{const x=$('nText').value.trim();if(!x)return ctlNote('先写快讯内容',true);
+  news.unshift({t:Date.now(),k:nkind,x:x.slice(0,80)});news=news.slice(0,20);$('nText').value='';save();renderNews();ctlNote('快讯已发布，显示在页面顶部。')});
+$('nX').addEventListener('click',()=>{news=[];save();renderNews();ctlNote('快讯已清空。')});
+/* close painting: steer the price so the chosen candle closes at the target, optionally snapping back after */
+$('pcTf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pcM=+b.dataset.m;press2('pcTf','m',String(pcM));renderCtl()});
+$('pcLead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pcL=+b.dataset.s;press2('pcLead','s',String(pcL))});
+$('pcQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('pcP').value=fp(C[C.length-1]*(1+ +b.dataset.x))});
+$('pcGo').addEventListener('click',()=>{const p=num('pcP');if(!(p>=1e-6&&p<=1e7))return ctlNote('收盘价需要在 0.000001 到 10,000,000 之间',true);
+  const now=Date.now(),tc=(Math.floor(now/(pcM*MIN))+1)*pcM*MIN,jEnd=Math.round((tc-G)/10000),j0=Math.max(cur.j+1,jEnd-pcL/10),n=jEnd-j0;
+  if(n<1)return ctlNote('离这根 K 线收盘不到 10 秒，来不及了，等下一根。',true);
+  const p0=C[C.length-1];addEv({j:j0,t:'tgt',p,n});
+  if($('pcBack').checked)addEv({j:jEnd,t:'tgt',p:p0,n:Math.max(3,pcL/10)});
+  renderCtl();ctlNote(`${PCN[pcM]} K 线 ${hms(tc)} 收盘：${j0>cur.j+1?`收盘前 ${mmss(n*10)} 开始`:'现在开始'}把价格推到 ${fp(p)}${$('pcBack').checked?'，收盘后再拉回 '+fp(p0):''}。`)});
 $('spDir').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;spd=b.dataset.d;press2('spDir','d',spd)});
 $('spQ').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('spPct').value=parseInt(b.textContent)});
 $('spGo').addEventListener('click',()=>{const a=num('spPct')/100,mx=spd==='up'?5:0.9;
@@ -1306,7 +1411,7 @@ $('spGo').addEventListener('click',()=>{const a=num('spPct')/100,mx=spd==='up'?5
   ctlNote(`${spd==='up'?'向上':'向下'}插针 ${(a*100).toFixed(1)}%，几秒内出现。`)});
 
 function initTrade(){
-  applyName();setMode(mode);setSide('buy');setType('limit');press2('ordTab','o',otab);press2('depthSel','d',String(depth));
+  renderNews();applyName();setMode(mode);setSide('buy');setType('limit');press2('ordTab','o',otab);press2('depthSel','d',String(depth));
   buildBook();
   // time away: resting orders fill and the bank checks against the full range the market covered meanwhile
   if(!acct.over){let lo=Infinity,hi=-Infinity;const s=acct.seen-MIN;

@@ -25,7 +25,7 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
 - **Shift + wheel** zooms. A horizontal swipe pans. A plain wheel scrolls the page.
 - On a phone, pinch with two fingers to zoom (moving both fingers also pans), and drag with one finger to pan.
 - Price decimals adapt to the price level, from large prices down to micro-cap.
-- Chart lines show position entries, liquidation prices and the bank's liquidation price.
+- Chart lines show position entries, liquidation prices, and take-profit / stop-loss prices.
 
 ### Shared, deterministic market
 - The price path is generated from a fixed seed, a fixed start time (2026-08-07 00:00 UTC) and the list of admin events. Everyone who opens the page sees the same prices at the same moment, reloading reproduces the same history, and time spent offline is filled in when you return.
@@ -43,11 +43,12 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
 - Default trading fee is 0.1%.
 
 ### Bank of Bird (鸟银)
-- Every player starts with a fixed 100,000 USDT and a 1,000,000 USDT credit line at 0.3% per day.
-- Interest accrues in real time, including while offline.
-- **爆仓 (blow-up):** when net worth reaches 0, all orders are cancelled, all holdings are sold and the bank is repaid. Any shortfall becomes bad debt that keeps accruing interest.
-- **翻本 (comeback) mode:** if credit remains, you can borrow again. In this mode you blow up when assets fall below 1% of the loan.
-- **Game over:** blowing up with no credit left. Restart resets the account to 100,000 USDT.
+- Every player starts with a fixed 100,000 USDT and can borrow from the bank at 0.3% per day.
+- The credit line follows net worth: net worth rounded to its first digit, times 10 (163,000 → 200,000 → 2,000,000), so big players can gamble with more. At 100,000 or below it is fixed at 1,000,000 USDT. Borrowed money does not count. If the line falls below the debt, nothing is called in, but no more can be borrowed.
+- The bank and the exchange are independent, like borrowing from relatives to trade. The bank cannot see or touch the exchange account: it never liquidates anything, even when net worth is negative. Only the exchange liquidates, and only isolated-margin positions.
+- Interest accrues in real time, including while offline. It is added to the debt and never taken from the balance; repay manually.
+- **翻本 (comeback):** when assets fall below 1% of the loan, the money counts as lost and the loan becomes old debt (旧债). If credit remains, you can borrow again. A player who had borrowed more than 1,000,000 always gets this chance: that old debt does not use up the basic 1,000,000 line (it is still owed and bears interest).
+- **Game over:** assets are gone and no credit is left. **认输重开** ends a game early. Restarting resets the account to 100,000 USDT.
 
 ### House controls (admin mode)
 - **Volatility:** presets (calm 0.5× / normal 1× / meme 3× / mad dog 10×) and a 0.2–20× slider.
@@ -55,6 +56,10 @@ Then open `http://localhost:8766`. You can also host it on any static host, such
 - **Pump/dump (拉盘/砸盘):** move to a target price over N minutes.
 - **Spike (插针):** wicks up or down by a chosen percentage.
 - **Order book depth:** 0.1–100×.
+- **Spoof walls (假挂单):** put a large buy or sell wall at a chosen order-book level for N minutes. It follows the price. A fake wall is pulled the moment an order reaches its level; a real one fills and shrinks.
+- **Wash trading (对倒刷量):** volume ×2–50 for N minutes while price volatility drops to about a third. The recent-trades list shows matched buy/sell pairs.
+- **News (新闻快讯):** post bullish, bearish or neutral headlines. They show in a strip at the top of the page in both modes.
+- **Close painting (画线收盘):** push the price so the current 1h, 4h or daily candle closes at a chosen price, starting 30 s to 5 min before the close, and optionally snap back afterwards.
 - **Leverage settings:** max leverage (default 3×, up to 500×), q (default 50%), fee and borrow APR. Before saving a change to q, the panel previews which positions it would liquidate.
 - **庄家视图 (house view):**
   - House income: fees, bank interest, leverage interest, confiscated margin and bad-debt losses.
